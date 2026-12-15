@@ -14,7 +14,7 @@
 | **Phase 2** | Redis 캐시 & Lua Script 원자적 한도/잔액 제어 | `phase2` | `phase2` | `[x]` |
 | **Phase 3** | Kafka 비동기 과금 파이프라인 & JDBC Bulk Insert | `phase3`, `jdbc-bulk` / `jpa-saveall` | `phase3` | `[x]` |
 | **Phase 4** | SSE 스트리밍 & Platform vs Virtual Threads 메모리 튜닝 | `phase4`, `thread-platform` / `thread-virtual` | `phase4` | `[x]` |
-| **Phase 5** | Chaos 테스트 3종 & AWS EC2·RDS 단기 격리 실측 | `phase5` | `phase5` | `[ ]` |
+| **Phase 5** | Chaos 테스트 3종 & AWS EC2·RDS 단기 격리 실측 | `phase5` | `phase5` | `[x]` |
 
 ---
 
@@ -228,11 +228,11 @@
 ## Phase 5: Chaos 테스트 & AWS EC2·RDS 단기 실측
 
 ### 작업 티켓
-- [ ] **T5-1. Resilience4j Circuit Breaker & `mock-llm-backup` 폴백 구현 (Slow Call 회색 장애 방어 포함)**
+- [x] **T5-1. Resilience4j Circuit Breaker & `mock-llm-backup` 폴백 구현 (Slow Call 회색 장애 방어 포함)**
   - `docker-compose.yml`에 `mock-llm-backup` (`:8091`) 추가.
   - `phase5` 프로필에 Spring Boot 4.2 호환성을 위해 `resilience4j-spring-boot3` 스타터 대신 `resilience4j-circuitbreaker` 코어 라이브러리를 프로그래밍 방식으로 직접 적용 (`failureRateThreshold=50%`, **`slowCallRateThreshold=50%`**, **`slowCallDurationThreshold=3s`**, `slidingWindowSize=20`, `waitDurationInOpenState=15s`, `permittedNumberOfCallsInHalfOpenState=5`).
   - JSON 요청 및 SSE 초기 연결/핸드셰이크 구간에서 Primary 429/503/타임아웃 폭주뿐 아니라 에러 없이 응답만 느려지는 **Slow Call 회색 장애** 발생 시에도 자동 차단 후 `mock-llm-backup`으로 폴백. (SSE 중도 끊김은 재전송 없이 실패율 통계에만 반영)
-- [ ] **T5-2. Chaos 테스트 4종 스크립트 작성 및 통과 검증 (Toxiproxy 네트워크 장애 & Slow Call 포함)**
+- [x] **T5-2. Chaos 테스트 4종 스크립트 작성 및 통과 검증 (Toxiproxy 네트워크 장애 & Slow Call 포함)**
   - `docker-compose.yml`에 `ghcr.io/shopify/toxiproxy` 컨테이너를 추가해 `gateway-api` ↔ `mock-llm`/`Redis`/`MySQL` 구간에 네트워크 계층 장애를 주입할 수 있게 구성한다.
   - `load-test/scripts/chaos-1-upstream-storm.js`: 100 RPS 중 `mock-llm` `fail_rate=0.8, fail_status=503` 60초 주입 → 5초 내 CB 오픈, 전환 직후 에러율 `< 5%`, 오픈 구간 `< 1%`, 해제 후 30초 내 자동 복구 검증.
   - `load-test/scripts/chaos-2-infra-outage.sh`:
@@ -242,12 +242,12 @@
   - `load-test/scripts/chaos-4-gray-failure-toxiproxy`:
     - (a) `mock-llm` `delay_ms=20000` Slow Call 폭주 시 CB가 `slowCallRateThreshold`로 5초 내 오픈되어 `mock-llm-backup`으로 폴백, 스레드 고갈 방지 검증.
     - (b) Toxiproxy로 TCP Blackhole(무응답 타임아웃), 패킷 지연(Latency+Jitter), TCP Reset 주입 시 스레드 풀 마비 없이 설정된 타임아웃 내 에러 격리 및 복구 검증.
-- [ ] **T5-3. AWS 단기 실측 프로비저닝 스크립트 & Linux 커널 튜닝 전후 비교**
+- [x] **T5-3. AWS 단기 실측 프로비저닝 스크립트 & Linux 커널 튜닝 전후 비교**
   - `infra/aws/`에 수동/AWS CLI 기반 단기 구축·배포·삭제 쉘 스크립트 작성:
     - `EC2-App` (`c7i.xlarge`), `EC2-Mock` (`c7i.large`), `EC2-LoadGen` (`c7i.xlarge`), `RDS MySQL 8.4` (`db.t4g.medium`, Single-AZ).
   - Linux 커널 튜닝 스크립트(`tune-kernel.sh`) 작성: `ulimit -n 65535`, `net.core.somaxconn=65535`, `net.ipv4.tcp_max_syn_backlog=65535`, `net.ipv4.ip_local_port_range="1024 65535"`, `net.ipv4.tcp_tw_reuse=1`, `net.core.netdev_max_backlog=16384`.
   - **튜닝 전(Default OS)** vs **튜닝 후(Tuned OS)** 동일 k6 고동시성(JSON Spike + SSE 5,000+ 연결) 실측 및 수치 기록.
-- [ ] **T5-4. 최종 벤치마크 리포트(`BENCHMARK.md`), ADR 마감 및 AWS 리소스 즉시 삭제**
+- [x] **T5-4. 최종 벤치마크 리포트(`BENCHMARK.md`), ADR 마감 및 AWS 리소스 즉시 삭제**
   - 루트 `BENCHMARK.md` 작성: Phase 1 → Phase 5 전 구간 누적 수치 비교표, 병목 원인 분석, Chaos 4종 및 Online DDL 통과 증빙, AWS 커널 튜닝 전후 실측 결과 정리.
   - `SPEC.md` 7절의 ADR-001~005를 실측 수치가 반영된 최종 버전으로 업데이트(또는 `docs/adr/`로 확정).
   - **비용 차단 체크:** AWS EC2 3대, RDS 인스턴스, EBS 볼륨, 탄력적 IP/NAT 등 모든 테스트 리소스 즉시 삭제 및 콘솔/CLI로 잔존 리소스 `0` 확인.

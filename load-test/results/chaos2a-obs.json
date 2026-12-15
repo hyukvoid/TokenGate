@@ -1,0 +1,11 @@
+{
+    "chaos":  "C-2a-kafka-outage",
+    "total_reqs":  1702,
+    "http_200":  1252,
+    "http_200_rate_pct":  73.56,
+    "db_usage_logs_delta":  1702,
+    "events_lost":  -450,
+    "fallback_pushed_total":  17,
+    "fallback_drained_total":  17,
+    "fallback_drain_sec":  0.23
+}

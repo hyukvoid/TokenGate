@@ -14,6 +14,7 @@ dependencies {
 
     implementation("org.flywaydb:flyway-mysql")
     implementation("io.micrometer:micrometer-registry-prometheus")
+    implementation("io.github.resilience4j:resilience4j-circuitbreaker:2.3.0")
     runtimeOnly("com.mysql:mysql-connector-j")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

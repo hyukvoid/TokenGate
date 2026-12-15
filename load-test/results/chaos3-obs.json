@@ -1,0 +1,10 @@
+{
+    "chaos":  "C-3-sse-mass-abort",
+    "peak_active_sse":  408,
+    "active_sse_after_abort_5s":  0,
+    "active_sse_post_test":  0,
+    "db_cancelled_count":  398,
+    "db_completed_count":  413,
+    "heap_before_mb":  263.49,
+    "heap_after_mb":  240.13
+}

@@ -445,6 +445,10 @@ public class SseStreamingService {
             } catch (Exception ignored) {
             }
 
+            // Record mid-stream fault in Circuit Breaker stats (no re-streaming from backup)
+            upstreamSseClient.recordMidStreamFault(
+                    upstreamNode, System.nanoTime() - startNanos, new IOException(message));
+
             // Upstream fault -> 100% full refund (cost = 0, tokens = 0)
             quotaService.settle(reservation, 0, 0L);
             int latencyMs = (int) ((System.nanoTime() - startNanos) / 1_000_000L);

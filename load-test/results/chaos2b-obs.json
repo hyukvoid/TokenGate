@@ -1,0 +1,9 @@
+{
+    "chaos":  "C-2b-redis-outage",
+    "total_reqs":  4074,
+    "http_200":  1310,
+    "http_503_fail_closed":  2620,
+    "http_500_unhandled":  0,
+    "latency_p99_ms":  2227.53,
+    "post_restart_status":  200
+}

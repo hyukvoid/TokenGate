@@ -40,10 +40,12 @@ spring:
         linger.ms: 10
         delivery.timeout.ms: 5000
         request.timeout.ms: 2000
+        max.block.ms: 1000
 
 tokengate:
   upstream:
     primary-url: ${UPSTREAM_PRIMARY_URL:http://localhost:8090}
+    backup-url: ${UPSTREAM_BACKUP_URL:http://localhost:8091}
   redis:
     rate-limit-fail-policy: ${REDIS_RATE_LIMIT_FAIL_POLICY:FAIL_CLOSED}
 

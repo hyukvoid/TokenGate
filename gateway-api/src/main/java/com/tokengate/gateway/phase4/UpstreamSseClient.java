@@ -2,6 +2,8 @@ package com.tokengate.gateway.phase4;
 
 import com.tokengate.gateway.api.ChatCompletionRequest;
 import com.tokengate.gateway.api.GatewayException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -10,6 +12,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -17,7 +20,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Streaming HTTP/1.1 client for upstream SSE (mock-llm /mock/completions).
- * Uses java.net.http.HttpClient with InputStream body handler (zero synchronized I/O pinning).
+ * In phase5, wraps initial handshake in Resilience4j Circuit Breaker with fallback to backup upstream.
  */
 @Component
 @Profile({"phase4", "phase5"})
@@ -31,24 +34,50 @@ public class UpstreamSseClient {
 
     private final HttpClient httpClient;
     private final URI primaryUri;
+    private final URI backupUri;
     private final ObjectMapper objectMapper;
+    private final CircuitBreaker circuitBreaker;
 
     public UpstreamSseClient(
             @Value("${tokengate.upstream.primary-url:http://localhost:8090}") String primaryUrl,
-            ObjectMapper objectMapper) {
+            @Value("${tokengate.upstream.backup-url:http://localhost:8091}") String backupUrl,
+            ObjectMapper objectMapper,
+            ObjectProvider<CircuitBreaker> circuitBreakerProvider) {
         this.httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(2))
                 .build();
         this.primaryUri = URI.create(primaryUrl + "/mock/completions");
+        this.backupUri = URI.create(backupUrl + "/mock/completions");
         this.objectMapper = objectMapper;
+        this.circuitBreaker = circuitBreakerProvider.getIfAvailable();
     }
 
     public UpstreamStreamHandle openStream(
             String requestId,
             ChatCompletionRequest request,
             int promptTokens) {
-        return openStreamToUri(primaryUri, "primary", requestId, request, promptTokens);
+        if (circuitBreaker == null) {
+            return openStreamToUri(primaryUri, "primary", requestId, request, promptTokens);
+        }
+        try {
+            return circuitBreaker.executeSupplier(
+                    () -> openStreamToUri(primaryUri, "primary", requestId, request, promptTokens));
+        } catch (CallNotPermittedException openEx) {
+            return openStreamToUri(backupUri, "backup", requestId, request, promptTokens);
+        } catch (GatewayException primaryEx) {
+            int status = primaryEx.getStatus().value();
+            if (status == 503 || status == 502 || status == 504 || status == 429) {
+                return openStreamToUri(backupUri, "backup", requestId, request, promptTokens);
+            }
+            throw primaryEx;
+        }
+    }
+
+    public void recordMidStreamFault(String upstreamNode, long durationNanos, Throwable error) {
+        if (circuitBreaker != null && "primary".equals(upstreamNode)) {
+            circuitBreaker.onError(durationNanos, java.util.concurrent.TimeUnit.NANOSECONDS, error);
+        }
     }
 
     public UpstreamStreamHandle openStreamToUri(
