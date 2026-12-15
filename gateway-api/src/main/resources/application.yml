@@ -28,6 +28,18 @@ spring:
       timeout: 500ms
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      retries: 3
+      compression-type: lz4
+      batch-size: 65536
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        linger.ms: 10
+        delivery.timeout.ms: 5000
+        request.timeout.ms: 2000
 
 tokengate:
   upstream:

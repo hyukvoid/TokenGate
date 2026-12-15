@@ -46,7 +46,11 @@ public class Phase1SyncCompletionService implements GatewayCompletionService {
 
     @Override
     @Transactional
-    public CompletionResult completeJson(String rawApiKey, String requestId, ChatCompletionRequest request) {
+    public CompletionResult completeJson(
+            String rawApiKey,
+            String requestId,
+            String idempotencyKey,
+            ChatCompletionRequest request) {
         long startNanos = System.nanoTime();
 
         if (request.isStream()) {

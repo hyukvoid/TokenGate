@@ -6,12 +6,41 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$PhaseName,
     [string]$GatewayUrl = "http://localhost:8080",
-    [string]$K6TargetUrl = "http://host.docker.internal:8080"
+    [string]$BillingUrl = "http://localhost:8081",
+    [string]$K6TargetUrl = "http://host.docker.internal:8080",
+    [switch]$SampleKafkaLag
 )
 
 $ErrorActionPreference = "Stop"
 $resultsDir = Join-Path $PSScriptRoot "..\results"
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
+
+function Get-KafkaConsumerLag {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    $raw = docker exec tokengate-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group tokengate-billing-worker 2>$null
+    $ErrorActionPreference = $prev
+    $totalLag = 0L
+    foreach ($line in $raw) {
+        if ($line -match 'llm\.usage\.events\s+\d+\s+\d+\s+\d+\s+(\d+)') {
+            $totalLag += [long]$Matches[1]
+        }
+    }
+    return $totalLag
+}
+
+function Get-BillingHikari {
+    try {
+        $metrics = (Invoke-WebRequest -Uri "$BillingUrl/actuator/prometheus" -UseBasicParsing -TimeoutSec 3).Content
+        $active = 0.0; $pending = 0.0
+        foreach ($line in ($metrics -split "`n")) {
+            if ($line -match '^hikaricp_connections_active\{.*\}\s+([0-9.eE+-]+)') { $active = [double]$Matches[1] }
+            elseif ($line -match '^hikaricp_connections_pending\{.*\}\s+([0-9.eE+-]+)') { $pending = [double]$Matches[1] }
+        }
+        return [PSCustomObject]@{ active = $active; pending = $pending }
+    } catch {
+        return [PSCustomObject]@{ active = 0.0; pending = 0.0 }
+    }
+}
 
 function Get-MySqlLocks {
     $prev = $ErrorActionPreference
@@ -92,6 +121,7 @@ function Run-K6Scenario {
 
     $maxActive = 0.0; $maxPending = 0.0; $maxHeap = 0.0; $heapMax = 0.0; $maxGcMs = 0.0; $maxMysqlCpu = 0.0
     $maxRedisOps = 0; $maxRedisMem = 0.0; $maxRedisEvicted = 0
+    $maxBillingActive = 0.0; $maxBillingPending = 0.0; $maxKafkaLag = 0L
     $samples = 0
     while (!$proc.HasExited) {
         Start-Sleep -Seconds 5
@@ -107,7 +137,27 @@ function Run-K6Scenario {
             if ($s.redis_ops_sec -gt $maxRedisOps) { $maxRedisOps = $s.redis_ops_sec }
             if ($s.redis_mem_mb -gt $maxRedisMem) { $maxRedisMem = $s.redis_mem_mb }
             if ($s.redis_evicted_keys -gt $maxRedisEvicted) { $maxRedisEvicted = $s.redis_evicted_keys }
+            if ($SampleKafkaLag) {
+                $bh = Get-BillingHikari
+                if ($bh.active -gt $maxBillingActive) { $maxBillingActive = $bh.active }
+                if ($bh.pending -gt $maxBillingPending) { $maxBillingPending = $bh.pending }
+                $lag = Get-KafkaConsumerLag
+                if ($lag -gt $maxKafkaLag) { $maxKafkaLag = $lag }
+            }
         } catch {}
+    }
+
+    $lagDrainSec = 0.0
+    if ($SampleKafkaLag) {
+        $drainSw = [System.Diagnostics.Stopwatch]::StartNew()
+        while ($drainSw.Elapsed.TotalSeconds -lt 120) {
+            $curLag = Get-KafkaConsumerLag
+            if ($curLag -gt $maxKafkaLag) { $maxKafkaLag = $curLag }
+            if ($curLag -eq 0) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        $drainSw.Stop()
+        $lagDrainSec = [math]::Round($drainSw.Elapsed.TotalSeconds, 2)
     }
 
     $locksAfter = Get-MySqlLocks
@@ -123,6 +173,8 @@ function Run-K6Scenario {
         samples = $samples
         hikari_active_max = $maxActive
         hikari_pending_max = $maxPending
+        billing_hikari_active_max = $maxBillingActive
+        billing_hikari_pending_max = $maxBillingPending
         heap_used_max_mb = $maxHeap
         heap_max_mb = $heapMax
         gc_pause_max_ms = $maxGcMs
@@ -136,6 +188,8 @@ function Run-K6Scenario {
         redis_ops_sec_max = $maxRedisOps
         redis_mem_max_mb = $maxRedisMem
         redis_evicted_keys = $maxRedisEvicted
+        kafka_lag_max = $maxKafkaLag
+        kafka_lag_drain_sec = $lagDrainSec
     }
 
     $obs | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $resultsDir "$PhaseName-$ScenarioName-obs.json")

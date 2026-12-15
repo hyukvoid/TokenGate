@@ -53,7 +53,11 @@ public class Phase2RedisCompletionService implements GatewayCompletionService {
     }
 
     @Override
-    public CompletionResult completeJson(String rawApiKey, String requestId, ChatCompletionRequest request) {
+    public CompletionResult completeJson(
+            String rawApiKey,
+            String requestId,
+            String idempotencyKey,
+            ChatCompletionRequest request) {
         long startNanos = System.nanoTime();
 
         if (request.isStream()) {

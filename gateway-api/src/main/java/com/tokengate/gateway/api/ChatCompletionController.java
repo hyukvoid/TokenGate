@@ -23,18 +23,29 @@ public class ChatCompletionController {
     @PostMapping("/v1/chat/completions")
     public ResponseEntity<ChatCompletionResponse> completions(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody ChatCompletionRequest request,
             HttpServletRequest servletRequest) {
         String rawApiKey = extractBearerToken(authorization);
         String requestId = (String) servletRequest.getAttribute(RequestIdMdcFilter.MDC_REQUEST_ID);
 
-        GatewayCompletionService.CompletionResult result =
-                completionService.completeJson(rawApiKey, requestId, request);
+        if (idempotencyKey != null && idempotencyKey.length() > 128) {
+            throw GatewayException.badRequest("Idempotency-Key header cannot exceed 128 characters");
+        }
+        String normalizedIdemKey = (idempotencyKey != null && !idempotencyKey.isBlank())
+                ? idempotencyKey.trim()
+                : null;
 
-        return ResponseEntity.ok()
+        GatewayCompletionService.CompletionResult result =
+                completionService.completeJson(rawApiKey, requestId, normalizedIdemKey, request);
+
+        ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
                 .header("X-Cache-Status", result.cacheStatus())
-                .header("X-Upstream-Node", result.upstreamNode())
-                .body(result.response());
+                .header("X-Upstream-Node", result.upstreamNode());
+        if (result.idempotencyReplayed()) {
+            builder.header("X-Idempotency-Replayed", "true");
+        }
+        return builder.body(result.response());
     }
 
     static String extractBearerToken(String authorization) {

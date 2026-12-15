@@ -47,6 +47,10 @@ public class GatewayException extends RuntimeException {
         return new GatewayException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "invalid_request_error", message);
     }
 
+    public static GatewayException conflict(String message) {
+        return new GatewayException(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "idempotency_error", message);
+    }
+
     public static GatewayException unauthorized(String message) {
         return new GatewayException(HttpStatus.UNAUTHORIZED, "INVALID_API_KEY", "authentication_error", message);
     }
