@@ -9,7 +9,7 @@
 
 | Phase | 목표 | Spring Profile | Git Tag | 상태 |
 | :---: | :--- | :--- | :---: | :---: |
-| **Phase 0** | 프로젝트 부트스트랩 & 관측 인프라 | `local` | `phase0` | `[ ]` |
+| **Phase 0** | 프로젝트 부트스트랩 & 관측 인프라 | `local` | `phase0` | `[x]` |
 | **Phase 1** | Baseline (의도적 동기 RDB 병목 재현) | `phase1` | `phase1` | `[ ]` |
 | **Phase 2** | Redis 캐시 & Lua Script 원자적 한도/잔액 제어 | `phase2` | `phase2` | `[ ]` |
 | **Phase 3** | Kafka 비동기 과금 파이프라인 & JDBC Bulk Insert | `phase3`, `jdbc-bulk` / `jpa-saveall` | `phase3` | `[ ]` |
@@ -21,30 +21,30 @@
 ## Phase 0: 프로젝트 부트스트랩 & 관측 인프라
 
 ### 작업 티켓
-- [ ] **T0-1. Gradle 멀티모듈 초기화**
+- [x] **T0-1. Gradle 멀티모듈 초기화**
   - Java 25 (LTS) 툴체인 및 Spring Boot 4.2.x 공식 호환 의존성만 사용해 루트 `settings.gradle.kts`, `build.gradle.kts` 구성.
   - 하위 모듈 생성: `gateway-api` (`:8080`), `billing-worker` (`:8081`), `mock-llm` (`:8090`), 디렉토리 `load-test/`.
   - `gateway-api`는 Spring MVC(`spring-boot-starter-web`)로 고정하고 WebFlux 의존성을 배제한다.
-- [ ] **T0-2. Docker Compose 인프라 & 리소스 상한선 고정**
-  - 루트 `docker-compose.yml` 작성: MySQL 8.4 (`1536m`, `innodb_buffer_pool_size=768M`), Redis 7 (`640m`, `--maxmemory 512mb --maxmemory-policy allkeys-lru`), Apache Kafka KRaft (`1024m`, `KAFKA_HEAP_OPTS="-Xms512m -Xmx512m"`), Prometheus (`512m`, scrape `5s`), Grafana (`384m`).
+- [x] **T0-2. Docker Compose 인프라 & 리소스 상한선 고정**
+  - 루트 `docker-compose.yml` 작성: MySQL 8.4 (`1536m`, `innodb_buffer_pool_size=768M`), Redis 7 (`640m`, `--maxmemory 512mb --maxmemory-policy volatile-lru`; TTL 없는 잔액 키·Kafka Fallback List 축출 방지), Apache Kafka KRaft (`1024m`, `KAFKA_HEAP_OPTS="-Xms512m -Xmx512m"`), Prometheus (`512m`, scrape `5s`), Grafana (`384m`).
   - 애플리케이션 컨테이너/실행 스크립트에 `SPEC.md` 0.2절 기준 JVM 힙(`gateway-api` `-Xms512m -Xmx512m`, `billing-worker` `-Xms384m -Xmx384m`, `mock-llm` `-Xms256m -Xmx256m`) 고정.
   - Prometheus `prometheus.yml` 및 Grafana 데이터소스·기본 대시보드(JVM, HikariCP, MySQL, Redis, Kafka) 프로비저닝 파일 구성.
-- [ ] **T0-3. Flyway DB 마이그레이션 & 시딩 구성**
+- [x] **T0-3. Flyway DB 마이그레이션 & 시딩 구성**
   - `gateway-api`에 Flyway 활성화 및 `V1__init_schema.sql` (`api_keys`, `usage_logs`, `failed_events` DDL 및 인덱스) 작성.
   - `V2__seed_api_keys.sql` 작성: 테스트용 API Key **1,002개** 시딩 (Hot Key 2개 + 일반 분산 Key 998개 + 한도/잔액 고갈 검증 Key 2개; SHA-256 해시 및 결정론적 원문 키 목록을 `load-test/data/api-keys.json`과 동기화).
   - `billing-worker`는 `spring.flyway.enabled=false`로 명시적 비활성화.
   - `gateway-api` 기동 시 MySQL 8.4에 테이블 3개와 시딩 데이터 1,002건이 정상 생성되는지 검증.
-- [ ] **T0-4. 관측성 기본기 (`request_id` MDC & Actuator/Prometheus)**
+- [x] **T0-4. 관측성 기본기 (`request_id` MDC & Actuator/Prometheus)**
   - `gateway-api`에 서블릿 필터(`RequestIdMdcFilter`) 구현: `X-Request-Id` 헤더 수신(미전달 시 UUIDv7 생성) → SLF4J MDC(`request_id`, `api_key_id`) 주입 및 JSON 구조화 로그 출력 + 응답 헤더 `X-Request-Id` 반환.
   - 전 모듈(`/actuator/health`, `/actuator/prometheus`) 노출 및 Prometheus 타겟 `UP` 확인.
-- [ ] **T0-5. Testcontainers 베이스 및 GitHub Actions CI 구축**
-  - Testcontainers(MySQL 8.4, Redis 7, Kafka KRaft) 공통 추상 테스트 클래스 및 스모크 통합 테스트 작성.
+- [x] **T0-5. Testcontainers 베이스 및 GitHub Actions CI 구축**
+  - Testcontainers(MySQL 8.4, Redis 7, Kafka KRaft) 공통 추상 테스트 클래스를 **Singleton Container 패턴**으로 구현(GitHub Actions 메모리 절약)하고 스모크 통합 테스트 작성.
   - `.github/workflows/ci.yml` 작성: PR / `main` push 시 Java 25 셋업 → `./gradlew clean test` 자동 실행.
 
 ### Phase 0 Gate
 1. **완료 조건 (Definition of Done)**
    - `./gradlew clean build` 및 Testcontainers 스모크 테스트 100% 통과, GitHub Actions CI 녹색 통과.
-   - `docker compose up -d` 후 MySQL(`api_keys` 1,002건), Redis(`maxmemory 512mb`, `allkeys-lru`), Kafka(KRaft), Prometheus(전 타겟 `UP`), Grafana 기동 확인.
+   - `docker compose up -d` 후 MySQL(`api_keys` 1,002건), Redis(`maxmemory 512mb`, `volatile-lru`), Kafka(KRaft), Prometheus(전 타겟 `UP`), Grafana 기동 확인.
    - `git tag phase0` 생성.
 2. **필수 기록 지표** *(부하 전 유휴 베이스라인 기록)*
    - `TPS`: N/A (Health check 확인) | `P50/P95/P99`: N/A | `Error Rate`: 0%
@@ -126,7 +126,7 @@
    - `HikariCP` (Active / Pending) | `JVM Heap / GC` | `DB CPU / Lock` (Row Lock Wait 감소 폭) | `Redis` (Ops/sec, Hit Rate %, Evicted Keys, Mem MB) | `Kafka Lag`: N/A
 3. **다음 Phase 진입 전 체크 (사용자 승인 필요)**
    - [ ] Phase 2에서 MySQL 행 락이 제거된 뒤, 남은 병목이 `usage_logs` 동기 INSERT로 명확히 이동했음이 지표로 확인되었는가?
-   - [ ] `maxmemory 512mb` + `allkeys-lru` 환경에서 테스트 중 의도치 않은 잔액 키 축출이나 메모리 급증이 발생하지 않았는가?
+   - [ ] `maxmemory 512mb` + `volatile-lru` 환경에서 테스트 중 의도치 않은 잔액 키 축출이나 메모리 급증이 발생하지 않았는가?
 
 ---
 
@@ -176,7 +176,7 @@
 - [ ] **T4-1. `POST /v1/chat/completions` (`stream: true`) SSE 스트리밍 구현**
   - Spring MVC `SseEmitter` (`timeout=120,000ms`) + `java.net.http.HttpClient` (`connectTimeout=2s`, 청크 `readTimeout=15s`) 기반 스트리밍 프록시 구현.
   - 응답 헤더(`text/event-stream`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`), 청크 중계, 15초 유휴 하트비트(`: keep-alive\n\n`), 종료 프레임(`data: [DONE]\n\n`) 구현.
-  - `synchronized` 내 블로킹 I/O 배제 및 `-Djdk.tracePinnedThreads=short`로 Virtual Thread Pinning 0건 확인.
+  - `synchronized` 내 블로킹 I/O 배제 및 JFR `jdk.VirtualThreadPinned` 이벤트 0건 확인.
 - [ ] **T4-2. 클라이언트 조기 이탈 및 업스트림 중도 장애 정산/리소스 회수 구현**
   - **클라이언트 강제 이탈(`IOException` / Broken Pipe / `onTimeout`):** 업스트림 `InputStream.close()` & 요청 즉시 취소 → 전송 완료된 `emitted_completion_tokens` 기준 사후 정산(`settle_quota_and_credit.lua`) → Kafka `status = CANCELLED` 발행 → `SseEmitter` 해제 및 `tokengate_sse_active_connections` 감소.
   - **업스트림 중도 장애(`drop_after_tokens` / Read Timeout):** `event: error` 프레임 전송 후 종료 → 업스트림 귀책으로 **100% 전액 환불(`cost_micros = 0`)** → Kafka `status = FAILED` 발행.
@@ -187,13 +187,13 @@
   - 업스트림 `drop_after_tokens=10` 설정 시 `event: error` 수신, `FAILED` 적재 및 전액 환불 검증.
 - [ ] **T4-4. `Platform Thread Pool` vs `Java 25 Virtual Threads` 동시 SSE 부하 비교 & JFR 프로파일링**
   - `load-test/scripts/04-sse-concurrency.js` 작성 (`token_interval_ms=100`, `max_tokens=100` → 약 10초 연결 유지, 동시 1,000 / 3,000 / 5,000 커넥션 단계별 3분 유지).
-  - `thread-platform` (`server.tomcat.threads.max=200`) vs `thread-virtual` (`spring.threads.virtual.enabled=true`) 동일 조건 실행 (`-Xmx512m` 기본 + `-Xmx256m` 한계 테스트).
-  - 두 모델 모두 JFR(`-XX:StartFlightRecording`) 덤프 수집 후 힙 할당률, 스레드 수, GC Pause, TTFT P95, 커넥션 실패율 대조 결과를 `load-test/results/phase-4-report.md`에 기록.
+  - `thread-platform` (`server.tomcat.threads.max=200` + `SseEmitter` 스트리밍 중계용 고정 200 Platform ThreadPool Executor) vs `thread-virtual` (`spring.threads.virtual.enabled=true` + `SseEmitter` 스트리밍 중계용 `Executors.newVirtualThreadPerTaskExecutor()`) 동일 조건 실행 (`-Xmx512m` 기본 + `-Xmx256m` 한계 테스트).
+  - 두 모델 모두 JFR(`-XX:StartFlightRecording`) 덤프 수집 후 힙 할당률, 스레드 수, GC Pause, `jdk.VirtualThreadPinned` 이벤트, TTFT P95, 커넥션 실패율 대조 결과를 `load-test/results/phase-4-report.md`에 기록.
 
 ### Phase 4 Gate
 1. **완료 조건 (Definition of Done)**
    - SSE 정상/이탈/중도장애 통합 테스트 및 CI 100% 통과.
-   - `-Djdk.tracePinnedThreads=short` 로그에 Virtual Thread Pinning 0건 확인.
+   - JFR 덤프에서 `jdk.VirtualThreadPinned` 이벤트 0건 확인.
    - `thread-platform` vs `thread-virtual` 비교표 및 JFR 힙/GC 프로파일링 분석을 `phase-4-report.md`에 기록 완료.
    - 부하 종료 후 `tokengate_sse_active_connections == 0` 및 Full GC 후 힙 회수(누수 없음) 확인.
    - `git tag phase4` 생성.
@@ -211,7 +211,7 @@
 ### 작업 티켓
 - [ ] **T5-1. Resilience4j Circuit Breaker & `mock-llm-backup` 폴백 구현**
   - `docker-compose.yml`에 `mock-llm-backup` (`:8091`) 추가.
-  - `phase5` 프로필에 Resilience4j Circuit Breaker 적용 (`failureRateThreshold=50%`, `slidingWindowSize=20`, `waitDurationInOpenState=15s`, `permittedNumberOfCallsInHalfOpenState=5`).
+  - `phase5` 프로필에 Spring Boot 4.2 호환성을 위해 `resilience4j-spring-boot3` 스타터 대신 `resilience4j-circuitbreaker` 코어 라이브러리를 프로그래밍 방식으로 직접 적용 (`failureRateThreshold=50%`, `slidingWindowSize=20`, `waitDurationInOpenState=15s`, `permittedNumberOfCallsInHalfOpenState=5`).
   - JSON 요청 및 SSE 초기 연결/핸드셰이크 구간에서 Primary 429/503/타임아웃 폭주 시 `mock-llm-backup`으로 자동 폴백. (SSE 중도 끊김은 재전송 없이 실패율 통계에만 반영)
 - [ ] **T5-2. Chaos 테스트 3종 스크립트 작성 및 통과 검증**
   - `load-test/scripts/chaos-1-upstream-storm.js`: 100 RPS 중 `mock-llm` `fail_rate=0.8, fail_status=503` 60초 주입 → 5초 내 CB 오픈, 전환 직후 에러율 `< 5%`, 오픈 구간 `< 1%`, 해제 후 30초 내 자동 복구 검증.
