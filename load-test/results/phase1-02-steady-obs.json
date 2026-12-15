@@ -1,0 +1,16 @@
+{
+    "scenario":  "02-steady",
+    "samples":  49,
+    "hikari_active_max":  20,
+    "hikari_pending_max":  179,
+    "heap_used_max_mb":  374.04,
+    "heap_max_mb":  512,
+    "gc_pause_max_ms":  20,
+    "gc_pause_total_count":  66,
+    "gc_pause_total_ms":  317,
+    "mysql_cpu_max_pct":  85.23,
+    "innodb_row_lock_waits_delta":  10451,
+    "innodb_row_lock_time_ms_delta":  3034774,
+    "innodb_row_lock_avg_ms":  290.38,
+    "innodb_row_lock_time_max_ms":  851
+}

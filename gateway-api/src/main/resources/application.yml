@@ -29,6 +29,10 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
+tokengate:
+  upstream:
+    primary-url: ${UPSTREAM_PRIMARY_URL:http://localhost:8090}
+
 management:
   endpoints:
     web:

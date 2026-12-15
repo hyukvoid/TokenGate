@@ -10,7 +10,7 @@
 | Phase | 목표 | Spring Profile | Git Tag | 상태 |
 | :---: | :--- | :--- | :---: | :---: |
 | **Phase 0** | 프로젝트 부트스트랩 & 관측 인프라 | `local` | `phase0` | `[x]` |
-| **Phase 1** | Baseline (의도적 동기 RDB 병목 재현) | `phase1` | `phase1` | `[ ]` |
+| **Phase 1** | Baseline (의도적 동기 RDB 병목 재현) | `phase1` | `phase1` | `[x]` |
 | **Phase 2** | Redis 캐시 & Lua Script 원자적 한도/잔액 제어 | `phase2` | `phase2` | `[ ]` |
 | **Phase 3** | Kafka 비동기 과금 파이프라인 & JDBC Bulk Insert | `phase3`, `jdbc-bulk` / `jpa-saveall` | `phase3` | `[ ]` |
 | **Phase 4** | SSE 스트리밍 & Platform vs Virtual Threads 메모리 튜닝 | `phase4`, `thread-platform` / `thread-virtual` | `phase4` | `[ ]` |
@@ -58,21 +58,21 @@
 ## Phase 1: Baseline (의도적 동기 RDB 병목 재현)
 
 ### 작업 티켓
-- [ ] **T1-1. `mock-llm` 지연·장애 시뮬레이션 서버 구현**
+- [x] **T1-1. `mock-llm` 지연·장애 시뮬레이션 서버 구현**
   - `POST /mock/completions` 구현: `delay_ms`, `jitter_ms`, `token_interval_ms`, `max_tokens`, `fail_rate`, `fail_status`(429/503), `drop_after_tokens` 파라미터 지원.
   - `POST /mock/admin/faults` 런타임 전역 장애 주입/해제 API 구현.
   - `mock-llm`에 Java 25 Virtual Threads를 활성화하여 업스트림 자체가 벤치마크 병목이 되지 않도록 격리.
-- [ ] **T1-2. `gateway-api` 핵심 전략 인터페이스 및 공통 API 계약 구현**
+- [x] **T1-2. `gateway-api` 핵심 전략 인터페이스 및 공통 API 계약 구현**
   - Phase별 교체를 위한 전략 인터페이스 정의: `ApiKeyAuthStrategy`, `QuotaAndCreditStrategy`, `UsageRecordingStrategy`, `UpstreamClientStrategy`.
   - `POST /v1/chat/completions` (JSON 모드), `GET /v1/usage/summary`, 정수 비용 계산기(`cost_micros`), 결정론적 `prompt_tokens` 휴리스틱(`((total_chars + 3) / 4) + (messages.size() * 4) + 3`), 공통 에러 응답 핸들러(`400/401/402/429/502/503/504`) 구현.
-- [ ] **T1-3. `phase1` 프로필 동기식 RDB(JPA) 전략 구현**
+- [x] **T1-3. `phase1` 프로필 동기식 RDB(JPA) 전략 구현**
   - 매 요청마다 JPA로 `api_keys` 조회(`key_hash`).
   - `usage_logs` 최근 1분 집계 쿼리로 RPM/TPM 검증.
   - **의도적 행 락 경합:** `SELECT ... FROM api_keys WHERE id = ? FOR UPDATE`로 비관적 락 획득 후 잔액 검증·차감.
   - `mock-llm` 동기 HTTP 호출 후 JPA `usageLogRepository.save()` 단건 동기 INSERT.
-- [ ] **T1-4. Phase 1 Testcontainers 통합 테스트 작성**
+- [x] **T1-4. Phase 1 Testcontainers 통합 테스트 작성**
   - 정상 과금(`cost_micros` 정확성), `401`(미등록/비활성 키), `402`(잔액 부족), `429`(RPM/TPM 초과), `GET /v1/usage/summary` 집계 정확성 검증.
-- [ ] **T1-5. k6 공통 부하 스크립트 작성 및 Baseline 실측**
+- [x] **T1-5. k6 공통 부하 스크립트 작성 및 Baseline 실측**
   - `load-test/scripts/`에 공통 스크립트 3종 작성: `01-warmup.js` (2분, 0→50 VU), `02-steady.js` (5분, 200 VU), `03-spike.js` (50→500→50 VU).
   - 트래픽 키 분포 적용: Hot Key 2개 20% + 일반 Key 998개 80%, `mock-llm` `delay_ms=30, jitter_ms=10, max_tokens=64`.
   - Phase 1 실행 후 `load-test/results/phase-1-report.md`에 수치 및 Grafana/InnoDB Row Lock 스크린샷 기록.

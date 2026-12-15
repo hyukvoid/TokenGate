@@ -1,0 +1,16 @@
+{
+    "scenario":  "01-warmup",
+    "samples":  20,
+    "hikari_active_max":  20,
+    "hikari_pending_max":  28,
+    "heap_used_max_mb":  340.23,
+    "heap_max_mb":  512,
+    "gc_pause_max_ms":  20,
+    "gc_pause_total_count":  23,
+    "gc_pause_total_ms":  143,
+    "mysql_cpu_max_pct":  74.08,
+    "innodb_row_lock_waits_delta":  3576,
+    "innodb_row_lock_time_ms_delta":  854999,
+    "innodb_row_lock_avg_ms":  239.09,
+    "innodb_row_lock_time_max_ms":  851
+}
