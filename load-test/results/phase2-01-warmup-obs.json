@@ -1,0 +1,19 @@
+{
+    "scenario":  "01-warmup",
+    "samples":  24,
+    "hikari_active_max":  19,
+    "hikari_pending_max":  0,
+    "heap_used_max_mb":  356.27,
+    "heap_max_mb":  512,
+    "gc_pause_max_ms":  21,
+    "gc_pause_total_count":  47,
+    "gc_pause_total_ms":  232,
+    "mysql_cpu_max_pct":  152.09,
+    "innodb_row_lock_waits_delta":  191,
+    "innodb_row_lock_time_ms_delta":  16744,
+    "innodb_row_lock_avg_ms":  87.66,
+    "innodb_row_lock_time_max_ms":  8462,
+    "redis_ops_sec_max":  7717,
+    "redis_mem_max_mb":  8.13,
+    "redis_evicted_keys":  0
+}

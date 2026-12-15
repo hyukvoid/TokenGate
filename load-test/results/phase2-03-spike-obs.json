@@ -1,0 +1,19 @@
+{
+    "scenario":  "03-spike",
+    "samples":  35,
+    "hikari_active_max":  20,
+    "hikari_pending_max":  164,
+    "heap_used_max_mb":  477.54,
+    "heap_max_mb":  512,
+    "gc_pause_max_ms":  9,
+    "gc_pause_total_count":  329,
+    "gc_pause_total_ms":  1992,
+    "mysql_cpu_max_pct":  173.82,
+    "innodb_row_lock_waits_delta":  528,
+    "innodb_row_lock_time_ms_delta":  55351,
+    "innodb_row_lock_avg_ms":  104.83,
+    "innodb_row_lock_time_max_ms":  8462,
+    "redis_ops_sec_max":  8908,
+    "redis_mem_max_mb":  32.03,
+    "redis_evicted_keys":  0
+}

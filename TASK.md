@@ -11,7 +11,7 @@
 | :---: | :--- | :--- | :---: | :---: |
 | **Phase 0** | 프로젝트 부트스트랩 & 관측 인프라 | `local` | `phase0` | `[x]` |
 | **Phase 1** | Baseline (의도적 동기 RDB 병목 재현) | `phase1` | `phase1` | `[x]` |
-| **Phase 2** | Redis 캐시 & Lua Script 원자적 한도/잔액 제어 | `phase2` | `phase2` | `[ ]` |
+| **Phase 2** | Redis 캐시 & Lua Script 원자적 한도/잔액 제어 | `phase2` | `phase2` | `[x]` |
 | **Phase 3** | Kafka 비동기 과금 파이프라인 & JDBC Bulk Insert | `phase3`, `jdbc-bulk` / `jpa-saveall` | `phase3` | `[ ]` |
 | **Phase 4** | SSE 스트리밍 & Platform vs Virtual Threads 메모리 튜닝 | `phase4`, `thread-platform` / `thread-virtual` | `phase4` | `[ ]` |
 | **Phase 5** | Chaos 테스트 3종 & AWS EC2·RDS 단기 격리 실측 | `phase5` | `phase5` | `[ ]` |
@@ -94,25 +94,25 @@
 ## Phase 2: Redis 캐시 & Lua Script 원자적 한도/잔액 제어
 
 ### 작업 티켓
-- [ ] **T2-1. 정적 API Key 메타데이터 캐시 및 Cache Stampede 방어**
+- [x] **T2-1. 정적 API Key 메타데이터 캐시 및 Cache Stampede 방어**
   - `phase2` 프로필용 `RedisApiKeyAuthStrategy` 구현: `tg:apikey:meta:{key_hash}` (JSON, TTL `300s + jitter 0~30s`), 미존재 키 네거티브 캐싱(`"__NULL__"`, TTL `30s`).
   - 캐시 미스 시 `tg:lock:hydrate:{entity}:{id}` (`SET NX PX 3000`) 단발 락 + `50ms × 3회` 재조회 + DB 폴백 Bulkhead(동시 20) 구현.
-- [ ] **T2-2. Lua Script 기반 원자적 RPM/TPM 예약·사후 정산 및 잔액 선차감**
+- [x] **T2-2. Lua Script 기반 원자적 RPM/TPM 예약·사후 정산 및 잔액 선차감**
   - `reserve_quota_and_credit.lua`: RPM(+1), TPM(+`prompt_tokens + max_tokens`), 잔액(`tg:apikey:credit:{api_key_id}` 선차감)을 단일 원자 연산으로 처리. 잔액 키 미스(`-1`) 시 DB 하이드레이션 후 재시도.
   - `settle_quota_and_credit.lua`: 응답 완료/실패 시 미사용 TPM 및 차액 잔액 환불 (`tg:settled:{request_id}` `SET NX EX 300`으로 중복 환불 멱등성 보장).
-- [ ] **T2-3. 10초 주기 Write-Back 잔액 동기화 배치 구현**
+- [x] **T2-3. 10초 주기 Write-Back 잔액 동기화 배치 구현**
   - 요청 경로에서 MySQL `api_keys.credit_balance_micros` 동기 `UPDATE` 완전 제거.
   - 확정된 실사용 차감액을 메모리/Redis 델타 버퍼에 누적한 뒤 **10초 주기 스케줄러**로 `api_key_id ASC` 정렬 순서 배치 `UPDATE` 수행 (Phase 3 진입 시 비활성화되도록 프로필 격리).
   - `usage_logs` INSERT는 Phase 3와의 순수 비교를 위해 Phase 2에서 동기 INSERT 유지.
-- [ ] **T2-4. 프롬프트 캐시 및 Redis 장애 정책(Fail-Open / Fail-Closed) 구현**
+- [x] **T2-4. 프롬프트 캐시 및 Redis 장애 정책(Fail-Open / Fail-Closed) 구현**
   - 조건: `temperature == 0`, `stream == false`, 응답 크기 `<= 16,384 bytes`.
   - 순서: 인증 통과 → `tg:cache:prompt:{sha256}` 선조회 → HIT 시 **RPM만 `+1` 차감, TPM `0`, `cost_micros = 0`**으로 즉시 반환(`X-Cache-Status: HIT`, `usage_logs.status = CACHE_HIT`).
   - 장애 정책: 프롬프트 캐시 `Fail-Open`, 메타 캐시 `DB Fallback(Bulkhead 20)`, RPM/TPM/잔액 예약 기본 `Fail-Closed (503)` + 설정 토글(`tokengate.redis.rate-limit-fail-policy`).
-- [ ] **T2-5. Testcontainers 동시성 및 정합성 통합 테스트**
+- [x] **T2-5. Testcontainers 동시성 및 정합성 통합 테스트**
   - 동일 Hot Key에 대해 50개 동시 스레드로 잔액 경계치 요청 실행 → **잔액 초과 차감(음수) 0건**, `402` 정확한 반환 검증.
   - 동일 `request_id` 사후 정산 중복 호출 시 이중 환불 0건 검증.
   - Prompt Cache HIT 시 `cost_micros=0`, RPM 증가, 16KB 초과 응답 미캐싱 검증.
-- [ ] **T2-6. 동일 k6 스크립트 재측정 및 Phase 1 대비 비교표 작성**
+- [x] **T2-6. 동일 k6 스크립트 재측정 및 Phase 1 대비 비교표 작성**
   - `01-warmup`, `02-steady`, `03-spike` (프롬프트 캐시 25% 히트 분포 포함) 실행 후 `load-test/results/phase-2-report.md` 기록.
 
 ### Phase 2 Gate

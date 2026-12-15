@@ -43,6 +43,17 @@ function Sample-GatewayMetrics {
         elseif ($line -match '^jvm_gc_pause_seconds_sum\{.*\}\s+([0-9.eE+-]+)') { $gcSum += [double]$Matches[1] }
     }
     $mysqlCpu = (docker stats --no-stream --format "{{.CPUPerc}}" tokengate-mysql 2>$null).Trim().TrimEnd('%')
+    $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    $redisInfo = docker exec tokengate-redis redis-cli INFO stats memory 2>$null
+    $ErrorActionPreference = $prev
+    $redisOps = 0; $redisMemMb = 0.0; $redisEvicted = 0; $redisHits = 0; $redisMisses = 0
+    foreach ($rl in $redisInfo) {
+        if ($rl -match '^instantaneous_ops_per_sec:(\d+)') { $redisOps = [int]$Matches[1] }
+        elseif ($rl -match '^used_memory:(\d+)') { $redisMemMb = [math]::Round(([double]$Matches[1]) / 1MB, 2) }
+        elseif ($rl -match '^evicted_keys:(\d+)') { $redisEvicted = [long]$Matches[1] }
+        elseif ($rl -match '^keyspace_hits:(\d+)') { $redisHits = [long]$Matches[1] }
+        elseif ($rl -match '^keyspace_misses:(\d+)') { $redisMisses = [long]$Matches[1] }
+    }
     return [PSCustomObject]@{
         hikari_active = $active
         hikari_pending = $pending
@@ -51,7 +62,13 @@ function Sample-GatewayMetrics {
         gc_pause_max_ms = [math]::Round($gcMax * 1000, 2)
         gc_pause_count = $gcCount
         gc_pause_sum_ms = [math]::Round($gcSum * 1000, 2)
+        mysql_cpu_max_pct = if ($mysqlCpu) { [double]$mysqlCpu } else { 0.0 }
         mysql_cpu_pct = if ($mysqlCpu) { [double]$mysqlCpu } else { 0.0 }
+        redis_ops_sec = $redisOps
+        redis_mem_mb = $redisMemMb
+        redis_evicted_keys = $redisEvicted
+        redis_hits = $redisHits
+        redis_misses = $redisMisses
     }
 }
 
@@ -74,6 +91,7 @@ function Run-K6Scenario {
     ) -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $resultsDir "$PhaseName-$ScenarioName-stdout.txt") -RedirectStandardError (Join-Path $resultsDir "$PhaseName-$ScenarioName-stderr.txt")
 
     $maxActive = 0.0; $maxPending = 0.0; $maxHeap = 0.0; $heapMax = 0.0; $maxGcMs = 0.0; $maxMysqlCpu = 0.0
+    $maxRedisOps = 0; $maxRedisMem = 0.0; $maxRedisEvicted = 0
     $samples = 0
     while (!$proc.HasExited) {
         Start-Sleep -Seconds 5
@@ -86,6 +104,9 @@ function Run-K6Scenario {
             if ($s.heap_max_mb -gt $heapMax) { $heapMax = $s.heap_max_mb }
             if ($s.gc_pause_max_ms -gt $maxGcMs) { $maxGcMs = $s.gc_pause_max_ms }
             if ($s.mysql_cpu_pct -gt $maxMysqlCpu) { $maxMysqlCpu = $s.mysql_cpu_pct }
+            if ($s.redis_ops_sec -gt $maxRedisOps) { $maxRedisOps = $s.redis_ops_sec }
+            if ($s.redis_mem_mb -gt $maxRedisMem) { $maxRedisMem = $s.redis_mem_mb }
+            if ($s.redis_evicted_keys -gt $maxRedisEvicted) { $maxRedisEvicted = $s.redis_evicted_keys }
         } catch {}
     }
 
@@ -112,6 +133,9 @@ function Run-K6Scenario {
         innodb_row_lock_time_ms_delta = $deltaTimeMs
         innodb_row_lock_avg_ms = $avgLockMs
         innodb_row_lock_time_max_ms = $locksAfter['Innodb_row_lock_time_max']
+        redis_ops_sec_max = $maxRedisOps
+        redis_mem_max_mb = $maxRedisMem
+        redis_evicted_keys = $maxRedisEvicted
     }
 
     $obs | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $resultsDir "$PhaseName-$ScenarioName-obs.json")

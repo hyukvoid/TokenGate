@@ -1,0 +1,19 @@
+{
+    "scenario":  "02-steady",
+    "samples":  47,
+    "hikari_active_max":  20,
+    "hikari_pending_max":  164,
+    "heap_used_max_mb":  430.55,
+    "heap_max_mb":  512,
+    "gc_pause_max_ms":  21,
+    "gc_pause_total_count":  209,
+    "gc_pause_total_ms":  1229,
+    "mysql_cpu_max_pct":  182.47,
+    "innodb_row_lock_waits_delta":  669,
+    "innodb_row_lock_time_ms_delta":  72528,
+    "innodb_row_lock_avg_ms":  108.41,
+    "innodb_row_lock_time_max_ms":  8462,
+    "redis_ops_sec_max":  9387,
+    "redis_mem_max_mb":  34.27,
+    "redis_evicted_keys":  0
+}
