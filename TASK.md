@@ -13,7 +13,7 @@
 | **Phase 1** | Baseline (의도적 동기 RDB 병목 재현) | `phase1` | `phase1` | `[x]` |
 | **Phase 2** | Redis 캐시 & Lua Script 원자적 한도/잔액 제어 | `phase2` | `phase2` | `[x]` |
 | **Phase 3** | Kafka 비동기 과금 파이프라인 & JDBC Bulk Insert | `phase3`, `jdbc-bulk` / `jpa-saveall` | `phase3` | `[x]` |
-| **Phase 4** | SSE 스트리밍 & Platform vs Virtual Threads 메모리 튜닝 | `phase4`, `thread-platform` / `thread-virtual` | `phase4` | `[ ]` |
+| **Phase 4** | SSE 스트리밍 & Platform vs Virtual Threads 메모리 튜닝 | `phase4`, `thread-platform` / `thread-virtual` | `phase4` | `[x]` |
 | **Phase 5** | Chaos 테스트 3종 & AWS EC2·RDS 단기 격리 실측 | `phase5` | `phase5` | `[ ]` |
 
 ---
@@ -187,19 +187,19 @@
 ## Phase 4: SSE 스트리밍 & JVM·커넥션 메모리 튜닝
 
 ### 작업 티켓
-- [ ] **T4-1. `POST /v1/chat/completions` (`stream: true`) SSE 스트리밍 구현**
+- [x] **T4-1. `POST /v1/chat/completions` (`stream: true`) SSE 스트리밍 구현**
   - Spring MVC `SseEmitter` (`timeout=120,000ms`) + `java.net.http.HttpClient` (`connectTimeout=2s`, 청크 `readTimeout=15s`) 기반 스트리밍 프록시 구현.
   - 응답 헤더(`text/event-stream`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`), 청크 중계, 15초 유휴 하트비트(`: keep-alive\n\n`), 종료 프레임(`data: [DONE]\n\n`) 구현.
   - `synchronized` 내 블로킹 I/O 배제 및 JFR `jdk.VirtualThreadPinned` 이벤트 0건 확인.
-- [ ] **T4-2. 클라이언트 조기 이탈 및 업스트림 중도 장애 정산/리소스 회수 구현**
+- [x] **T4-2. 클라이언트 조기 이탈 및 업스트림 중도 장애 정산/리소스 회수 구현**
   - **클라이언트 강제 이탈(`IOException` / Broken Pipe / `onTimeout`):** 업스트림 `InputStream.close()` & 요청 즉시 취소 → 전송 완료된 `emitted_completion_tokens` 기준 사후 정산(`settle_quota_and_credit.lua`) → Kafka `status = CANCELLED` 발행 → `SseEmitter` 해제 및 `tokengate_sse_active_connections` 감소.
   - **업스트림 중도 장애(`drop_after_tokens` / Read Timeout):** `event: error` 프레임 전송 후 종료 → 업스트림 귀책으로 **100% 전액 환불(`cost_micros = 0`)** → Kafka `status = FAILED` 발행.
   - `AtomicBoolean completed`로 중복 콜백/중복 정산 방지.
-- [ ] **T4-3. Testcontainers SSE 통합 테스트 작성**
+- [x] **T4-3. Testcontainers SSE 통합 테스트 작성**
   - 정상 SSE 스트리밍(`TTFT`, 최종 `usage`, `COMPLETED` 원장 적재) 검증.
   - 클라이언트 중도 이탈 시 `CANCELLED` 원장 적재 및 미사용 토큰/잔액 정확 환불 검증.
   - 업스트림 `drop_after_tokens=10` 설정 시 `event: error` 수신, `FAILED` 적재 및 전액 환불 검증.
-- [ ] **T4-4. `Platform Thread Pool` vs `Java 25 Virtual Threads` 동시 SSE 부하 비교 & JFR 프로파일링**
+- [x] **T4-4. `Platform Thread Pool` vs `Java 25 Virtual Threads` 동시 SSE 부하 비교 & JFR 프로파일링**
   - `load-test/scripts/04-sse-concurrency.js` 작성 (`token_interval_ms=100`, `max_tokens=100` → 약 10초 연결 유지, 동시 1,000 / 3,000 / 5,000 커넥션 단계별 3분 유지).
   - `thread-platform` (`server.tomcat.threads.max=200` + `SseEmitter` 스트리밍 중계용 고정 200 Platform ThreadPool Executor) vs `thread-virtual` (`spring.threads.virtual.enabled=true` + `SseEmitter` 스트리밍 중계용 `Executors.newVirtualThreadPerTaskExecutor()`) 동일 조건 실행 (`-Xmx512m` 기본 + `-Xmx256m` 한계 테스트).
   - 두 모델 모두 JFR(`-XX:StartFlightRecording`) 덤프 수집 후 힙 할당률, 스레드 수, GC Pause, `jdk.VirtualThreadPinned` 이벤트, TTFT P95, 커넥션 실패율 대조 결과를 `load-test/results/phase-4-report.md`에 기록.

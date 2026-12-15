@@ -1,0 +1,23 @@
+{
+    "label":  "phase4-thread-platform-1000vu-512m",
+    "mode":  "thread-platform",
+    "target_vus":  1000,
+    "heap_limit_mb":  512,
+    "total_streams":  7866,
+    "sse_done_ok":  7866,
+    "sse_failed":  0,
+    "error_rate_pct":  0,
+    "ttft_p50_ms":  8314.83,
+    "ttft_p95_ms":  10060.25,
+    "ttft_p99_ms":  10236.08,
+    "stream_p95_ms":  11534.46,
+    "active_sse_max":  1000,
+    "active_sse_post":  0,
+    "live_platform_threads_max":  369,
+    "heap_used_max_mb":  460.76,
+    "heap_used_post_mb":  377.06,
+    "gc_pause_max_ms":  34,
+    "gc_pause_total_count":  37,
+    "gc_pause_total_ms":  719,
+    "jfr_virtual_thread_pinned_events":  0
+}

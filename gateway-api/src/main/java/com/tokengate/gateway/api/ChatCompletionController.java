@@ -1,10 +1,13 @@
 package com.tokengate.gateway.api;
 
 import com.tokengate.gateway.common.logging.RequestIdMdcFilter;
+import com.tokengate.gateway.phase4.SseStreamingService;
 import com.tokengate.gateway.strategy.GatewayCompletionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,19 +18,39 @@ import org.springframework.web.bind.annotation.RestController;
 public class ChatCompletionController {
 
     private final GatewayCompletionService completionService;
+    private final ObjectProvider<SseStreamingService> sseStreamingServiceProvider;
 
-    public ChatCompletionController(GatewayCompletionService completionService) {
+    public ChatCompletionController(
+            GatewayCompletionService completionService,
+            ObjectProvider<SseStreamingService> sseStreamingServiceProvider) {
         this.completionService = completionService;
+        this.sseStreamingServiceProvider = sseStreamingServiceProvider;
     }
 
     @PostMapping("/v1/chat/completions")
-    public ResponseEntity<ChatCompletionResponse> completions(
+    public ResponseEntity<?> completions(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @Valid @RequestBody ChatCompletionRequest request,
             HttpServletRequest servletRequest) {
         String rawApiKey = extractBearerToken(authorization);
         String requestId = (String) servletRequest.getAttribute(RequestIdMdcFilter.MDC_REQUEST_ID);
+
+        if (request.isStream()) {
+            SseStreamingService sseService = sseStreamingServiceProvider.getIfAvailable();
+            if (sseService == null) {
+                throw GatewayException.badRequest("SSE streaming (stream=true) is introduced in Phase 4");
+            }
+            SseStreamingService.SseStreamResult streamResult =
+                    sseService.startStream(rawApiKey, requestId, request);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.TEXT_EVENT_STREAM)
+                    .header(HttpHeaders.CACHE_CONTROL, "no-cache")
+                    .header("X-Accel-Buffering", "no")
+                    .header("X-Cache-Status", "BYPASS")
+                    .header("X-Upstream-Node", streamResult.upstreamNode())
+                    .body(streamResult.emitter());
+        }
 
         if (idempotencyKey != null && idempotencyKey.length() > 128) {
             throw GatewayException.badRequest("Idempotency-Key header cannot exceed 128 characters");

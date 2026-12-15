@@ -10,7 +10,7 @@ import java.util.List;
 
 public record ChatCompletionRequest(
         @NotBlank String model,
-        @NotEmpty @Valid List<Message> messages,
+        @NotEmpty List<@Valid Message> messages,
         @JsonProperty("max_tokens") @Min(1) @Max(4096) Integer maxTokens,
         Double temperature,
         Boolean stream,

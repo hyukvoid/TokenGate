@@ -1,0 +1,23 @@
+{
+    "label":  "phase4-jfr-verify",
+    "mode":  "thread-virtual",
+    "target_vus":  1000,
+    "heap_limit_mb":  512,
+    "total_streams":  3861,
+    "sse_done_ok":  3847,
+    "sse_failed":  14,
+    "error_rate_pct":  0.36,
+    "ttft_p50_ms":  183.92,
+    "ttft_p95_ms":  1976.68,
+    "ttft_p99_ms":  3755.49,
+    "stream_p95_ms":  12927.27,
+    "active_sse_max":  991,
+    "active_sse_post":  0,
+    "live_platform_threads_max":  113,
+    "heap_used_max_mb":  459.93,
+    "heap_used_post_mb":  217.92,
+    "gc_pause_max_ms":  244,
+    "gc_pause_total_count":  35,
+    "gc_pause_total_ms":  1056,
+    "jfr_virtual_thread_pinned_events":  22
+}

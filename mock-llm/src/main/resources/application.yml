@@ -1,5 +1,8 @@
 server:
   port: ${SERVER_PORT:8090}
+  tomcat:
+    max-connections: 16384
+    accept-count: 4096
 
 spring:
   application:

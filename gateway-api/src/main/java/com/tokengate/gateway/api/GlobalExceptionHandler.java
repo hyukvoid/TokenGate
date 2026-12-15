@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -21,7 +22,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(GatewayException.class)
     public ResponseEntity<GatewayException.ErrorEnvelope> handleGatewayException(GatewayException ex) {
-        ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.getStatus());
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.getStatus())
+                .contentType(MediaType.APPLICATION_JSON);
         if (ex.getRetryAfterSeconds() != null && ex.getRetryAfterSeconds() > 0) {
             builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()));
         }

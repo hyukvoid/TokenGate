@@ -1,6 +1,8 @@
 package com.tokengate.mockllm.api;
 
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import tools.jackson.databind.ObjectMapper;
 
 @RestController
@@ -33,7 +34,9 @@ public class MockCompletionController {
     }
 
     @PostMapping("/mock/completions")
-    public ResponseEntity<?> complete(@RequestBody MockCompletionRequest req) throws InterruptedException {
+    public ResponseEntity<?> complete(
+            @RequestBody MockCompletionRequest req,
+            HttpServletResponse servletResponse) throws InterruptedException, IOException {
         FaultInjectionState.FaultConfig global = faultState.get();
 
         int delayMs = (global.overrideEnabled() && global.delayMs() != null)
@@ -91,53 +94,53 @@ public class MockCompletionController {
         int tokenIntervalMs = req.resolvedTokenIntervalMs();
         int dropAfter = req.resolvedDropAfterTokens();
 
-        StreamingResponseBody stream = outputStream -> {
-            try {
-                for (int i = 0; i < completionTokens; i++) {
-                    if (dropAfter > 0 && i >= dropAfter) {
-                        throw new IOException("Simulated mid-stream drop after " + dropAfter + " tokens");
-                    }
-                    String token = TOKEN_VOCAB[i % TOKEN_VOCAB.length];
-                    Map<String, Object> delta = (i == 0)
-                            ? Map.of("role", "assistant", "content", token)
-                            : Map.of("content", token);
-                    Map<String, Object> chunk = Map.of(
-                            "id", completionId,
-                            "object", "chat.completion.chunk",
-                            "created", created,
-                            "model", model,
-                            "choices", List.of(Map.of("index", 0, "delta", delta))
-                    );
-                    writeSseData(outputStream, objectMapper.writeValueAsString(chunk));
-                    if (tokenIntervalMs > 0) {
-                        Thread.sleep(tokenIntervalMs);
-                    }
-                }
+        servletResponse.setStatus(HttpServletResponse.SC_OK);
+        servletResponse.setContentType(MediaType.TEXT_EVENT_STREAM_VALUE);
+        servletResponse.setCharacterEncoding("UTF-8");
+        servletResponse.setHeader("Cache-Control", "no-cache");
+        servletResponse.setHeader("X-Accel-Buffering", "no");
 
-                Map<String, Object> finalChunk = Map.of(
+        OutputStream outputStream = servletResponse.getOutputStream();
+        try {
+            for (int i = 0; i < completionTokens; i++) {
+                if (dropAfter > 0 && i >= dropAfter) {
+                    throw new IOException("Simulated mid-stream drop after " + dropAfter + " tokens");
+                }
+                String token = TOKEN_VOCAB[i % TOKEN_VOCAB.length];
+                Map<String, Object> delta = (i == 0)
+                        ? Map.of("role", "assistant", "content", token)
+                        : Map.of("content", token);
+                Map<String, Object> chunk = Map.of(
                         "id", completionId,
                         "object", "chat.completion.chunk",
                         "created", created,
                         "model", model,
-                        "choices", List.of(Map.of("index", 0, "delta", Map.of(), "finish_reason", "stop")),
-                        "usage", Map.of(
-                                "prompt_tokens", promptTokens,
-                                "completion_tokens", completionTokens,
-                                "total_tokens", promptTokens + completionTokens
-                        )
+                        "choices", List.of(Map.of("index", 0, "delta", delta))
                 );
-                writeSseData(outputStream, objectMapper.writeValueAsString(finalChunk));
-                writeSseData(outputStream, "[DONE]");
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                writeSseData(outputStream, objectMapper.writeValueAsString(chunk));
+                if (tokenIntervalMs > 0) {
+                    Thread.sleep(tokenIntervalMs);
+                }
             }
-        };
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.TEXT_EVENT_STREAM)
-                .header("Cache-Control", "no-cache")
-                .header("X-Accel-Buffering", "no")
-                .body(stream);
+            Map<String, Object> finalChunk = Map.of(
+                    "id", completionId,
+                    "object", "chat.completion.chunk",
+                    "created", created,
+                    "model", model,
+                    "choices", List.of(Map.of("index", 0, "delta", Map.of(), "finish_reason", "stop")),
+                    "usage", Map.of(
+                            "prompt_tokens", promptTokens,
+                            "completion_tokens", completionTokens,
+                            "total_tokens", promptTokens + completionTokens
+                    )
+            );
+            writeSseData(outputStream, objectMapper.writeValueAsString(finalChunk));
+            writeSseData(outputStream, "[DONE]");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return null;
     }
 
     @PostMapping("/mock/admin/faults")
