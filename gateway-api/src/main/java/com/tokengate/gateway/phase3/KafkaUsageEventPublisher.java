@@ -38,7 +38,7 @@ public class KafkaUsageEventPublisher {
 
     public static final String REDIS_FALLBACK_KEY = "tg:fallback:usage_events";
     private static final long REDIS_FALLBACK_MAX_SIZE = 100_000L;
-    private static final int DRAIN_BATCH_SIZE = 100;
+    private static final int DRAIN_BATCH_SIZE = 500;
     private static final int LOCAL_QUEUE_CAPACITY = 10_000;
 
     private final KafkaTemplate<String, String> kafkaTemplate;
@@ -114,9 +114,11 @@ public class KafkaUsageEventPublisher {
         }
     }
 
-    @Scheduled(fixedDelay = 5_000L)
+    @Scheduled(fixedDelay = 2_000L)
     public void scheduledDrainRedisFallback() {
-        drainRedisFallbackOnce();
+        while (drainRedisFallbackOnce() == DRAIN_BATCH_SIZE) {
+            // Continue draining until backlog is cleared or broker is unavailable
+        }
     }
 
     public int drainRedisFallbackOnce() {

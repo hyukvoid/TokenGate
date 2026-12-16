@@ -24,6 +24,7 @@ public class HttpUpstreamClientStrategy implements UpstreamClientStrategy {
     public HttpUpstreamClientStrategy(
             @Value("${tokengate.upstream.primary-url:http://localhost:8090}") String primaryUrl) {
         HttpClient jdkClient = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(2))
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdkClient);

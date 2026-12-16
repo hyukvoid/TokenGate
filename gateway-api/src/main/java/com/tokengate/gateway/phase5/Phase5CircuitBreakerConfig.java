@@ -39,7 +39,7 @@ public class Phase5CircuitBreakerConfig {
                 .minimumNumberOfCalls(minimumNumberOfCalls)
                 .waitDurationInOpenState(Duration.ofSeconds(waitOpenSeconds))
                 .permittedNumberOfCallsInHalfOpenState(5)
-                .automaticTransitionFromOpenToHalfOpenEnabled(true)
+                .automaticTransitionFromOpenToHalfOpenEnabled(false)
                 .build();
 
         CircuitBreakerRegistry registry = CircuitBreakerRegistry.of(config);

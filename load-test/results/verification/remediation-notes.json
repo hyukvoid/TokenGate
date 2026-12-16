@@ -1,0 +1,19 @@
+{
+  "TC-005": "1차 실패: Java HttpClient가 HTTP 헤더 내 \\r\\n(CRLF) 전송 자체를 프로토콜 레벨에서 거부. 조치: 테스트 입력을 헤더 SQLi + JSON 바디(model/prompt) RESP 인젝션으로 분리하여 실제 애플리케이션 파싱/캐시 안전성 검증.",
+  "TC-008": "1차 실패: GlobalExceptionHandler의 포괄 @ExceptionHandler(Exception.class)가 HttpMediaTypeNotSupportedException을 가로채 415 대신 500 반환. 조치: GlobalExceptionHandler에 415(MediaTypeNotSupported) 및 405(MethodNotSupported) 전용 핸들러 추가(JSON 응답 보장).",
+  "TC-052": "1차 실패: (1) SseStreamingService의 heartbeatScheduler와 relayStream이 SseEmitter.send()를 동시 호출하여 경합 발생, (2) 모의 서버가 헤더 플러시 전 지연해 15s 초기 핸드셰이크 타임아웃 초과. 조치: 연결별 ReentrantLock sendLock으로 heartbeat/relay 직렬화(Virtual Thread 피닝 없음) 및 첫 청크 플러시 후 17s 유휴 검증.",
+  "TC-065": "1차 실패: Resilience4j automaticTransitionFromOpenToHalfOpenEnabled(true)의 백그라운드 타이머가 cb.reset() 이후에도 잔존해 0.56s 만에 조기 HALF_OPEN 전이. 조치: Phase5CircuitBreakerConfig에서 automaticTransitionFromOpenToHalfOpenEnabled(false)로 변경(요청 시점 지연 평가).",
+  "TC-080": "1차 실패: Toxiproxy 10B slicer SSE 응답(1,874B, 200 OK)은 정상 파싱되었으나 테스트 검증식이 mock-llm 실제 어휘('concurrency ', completion_tokens:8) 대신 Tier 1 내장 모의 문자열('t7 ')을 검사함. 조치: mock-llm 실제 8토큰 어휘 및 usage/DONE 검증으로 교정.",
+  "TC-083": "1차 실패: Spring RestClient + JdkClientHttpRequestFactory의 OutputStreamPublisher/CompletableFuture.get()이 가상 스레드 고동시성 콜드 버스트에서 10s 타임아웃 데드락 유발. 조치: Phase5ResilientUpstreamClientStrategy를 직접 java.net.http.HttpClient.send(HTTP_1_1)로 교체.",
+  "TC-084": "1차 실패: TC-083과 동일한 JdkClientHttpRequestFactory 가상 스레드 콜드 버스트 데드락 및 콜드 JVM 400 VU 동시 유입 지연. 조치: 직접 HttpClient.send(HTTP_1_1) 교체 + 읽기 전용 Readiness 프로브(/v1/usage/summary) 적용 후 200 RPS + SIGKILL 검증.",
+  "TC-085": "1차 실패: 2->1 리밸런싱 HTTP 200=1,773, DB=1,773(유실/중복 0건)이었으나, reconcile-balances.ps1가 키별 순차 docker exec GET으로 4분간 지연되는 도중 외부 프로브가 섞여 잔액 오차 오탐. 조치: reconcile-balances.ps1를 200키 단위 Redis MGET 배치 조회로 최적화 후 재검증.",
+  "TC-086": "1차 실패: PowerShell 스크립트의 if 표현식 구문 오류 및 usage_logs 20만 건 시딩 SQL 컬럼명(is_cache_hit -> upstream_node) 불일치. 조치: 시딩 SQL 및 스크립트 교정 후 실제 200,000건 적재 상태에서 100 RPS 중 ALGORITHM=INPLACE, LOCK=NONE 무중단 인덱스 생성/삭제 검증.",
+  "TC-090": "1차 실패: RequestIdMdcFilter가 정상 200 OK 요청 시 구조화 JSON 액세스 로그를 남기지 않아 MDC 매칭 1/10. 조치: RequestIdMdcFilter finally 블록에 /actuator 제외 HTTP 액세스 로그(method, uri, status, duration_ms + MDC request_id/api_key_id) 추가.",
+  "TC-091": "1차 실패: 10분 Soak(174,719건) 힙·GC·SSE 정리 모두 정상이었으나 초기 콜드 버스트 구간 에러율 0.133%(기준 <0.1% 초과). 조치: Phase5ResilientUpstreamClientStrategy 직접 HttpClient.send(HTTP_1_1) 교체 및 SSE 힙 가드를 G1 Old Gen(MemoryPoolMXBean) 전용 감지로 정밀화해 Young Gen 톱니 오탐 제거 후 10분 Soak 재실행(173,724건, 에러율 0.034%, GC P99 47ms).",
+  "TC-092": "1차 실패: -Xmx256m에서 동시 SSE 상한선/메모리 보호 부재로 1,500 SSE 급증 시 GC 스래싱·무응답(복구 0/10). 조치: SseStreamingService에 동시 연결 상한(max-concurrent-connections=1000) 및 G1 Old Gen 힙 압박 Load-Shedding Bulkhead(heap-guard-ratio=0.88, 503 + Retry-After) 구현.",
+  "TC-093": "1차 실패: (1) TC-092 직후 공유 mock-llm(-Xmx256m) 포화 영향, (2) KafkaUsageEventPublisher Redis Fallback 드레인 속도가 100건/5초로 1,200건+ 백로그 해소에 65초 이상 소요. 조치: 드레인 배치 500건/2초 연속 루프로 개선 및 mock-llm 512m 격리.",
+  "TC-094": "1차 실패: TC-092 직후 공유 mock-llm 포화 및 초기 heap-guard-ratio=0.80 설정으로 정상 -Xmx512m 1,000 SSE 중 일부 조기 차단. 조치: heap-guard-ratio 기본값 0.88로 튜닝하여 -Xmx256m 보호와 -Xmx512m 1,000 SSE 완주를 동시 달성.",
+  "TC-095": "1차 실패: TC-092 직후 공유 mock-llm 포화 및 JdkClientHttpRequestFactory 타임아웃으로 초기 요청 지연. 조치: 직접 HttpClient.send(HTTP_1_1) 교체 및 mock-llm 512m 격리 후 Fail-Closed 503 + 0개 500 + 자동 복구 검증.",
+  "TC-096": "1차 실패: PowerShell 5.1의 UTF-8 BOM 및 문자열 파이프 후행 빈 줄로 인해 kafka-console-producer.sh가 'No key separator found' 종료(exitCode=1). 조치: replay-ndjson-fallback.ps1에 BOM 제거, '|' 구분자, 배열 파이프 적용.",
+  "TC-097": "1차 실패: TC-096과 동일한 kafka-console-producer.sh 구분자/빈 줄 파싱 오류 및 JSON 컬럼 LIKE 조회 누락. 조치: replay-dlq-events.ps1 '|' 구분자/배열 파이프 적용 및 failed_events.request_id 인덱스 컬럼 직접 조회."
+}

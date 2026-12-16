@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -21,6 +23,7 @@ public class RequestIdMdcFilter extends OncePerRequestFilter {
     public static final String MDC_REQUEST_ID = "request_id";
     public static final String MDC_API_KEY_ID = "api_key_id";
 
+    private static final Logger log = LoggerFactory.getLogger(RequestIdMdcFilter.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
     @Override
@@ -28,6 +31,7 @@ public class RequestIdMdcFilter extends OncePerRequestFilter {
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
+        long startNanos = System.nanoTime();
         String incoming = request.getHeader(REQUEST_ID_HEADER);
         String requestId = (incoming != null && !incoming.isBlank() && incoming.length() <= 64)
                 ? incoming.trim()
@@ -40,6 +44,11 @@ public class RequestIdMdcFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } finally {
+            String uri = request.getRequestURI();
+            if (uri == null || !uri.startsWith("/actuator")) {
+                long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
+                log.info("HTTP {} {} -> {} ({}ms)", request.getMethod(), uri, response.getStatus(), elapsedMs);
+            }
             MDC.remove(MDC_REQUEST_ID);
             MDC.remove(MDC_API_KEY_ID);
         }

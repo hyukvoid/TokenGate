@@ -18,6 +18,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryPoolMXBean;
+import java.lang.management.MemoryType;
+import java.lang.management.MemoryUsage;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -31,10 +35,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -69,9 +75,13 @@ public class SseStreamingService {
             Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon(true).name("sse-heartbeat").factory());
 
     private final AtomicInteger activeConnections = new AtomicInteger(0);
+    private final int maxConcurrentConnections;
+    private final double heapGuardRatio;
+    private final MemoryPoolMXBean oldGenPool;
     private final Counter completedCounter;
     private final Counter cancelledCounter;
     private final Counter failedCounter;
+    private final Counter rejectedCounter;
     private final Timer ttftTimer;
 
     public SseStreamingService(
@@ -81,19 +91,32 @@ public class SseStreamingService {
             KafkaUsageEventPublisher eventPublisher,
             @Qualifier("sseRelayExecutor") ExecutorService sseRelayExecutor,
             ObjectMapper objectMapper,
-            MeterRegistry meterRegistry) {
+            MeterRegistry meterRegistry,
+            @Value("${tokengate.sse.max-concurrent-connections:1000}") int maxConcurrentConnections,
+            @Value("${tokengate.sse.heap-guard-ratio:0.80}") double heapGuardRatio) {
         this.authStrategy = authStrategy;
         this.quotaService = quotaService;
         this.upstreamSseClient = upstreamSseClient;
         this.eventPublisher = eventPublisher;
         this.sseRelayExecutor = sseRelayExecutor;
         this.objectMapper = objectMapper;
+        this.maxConcurrentConnections = Math.max(1, maxConcurrentConnections);
+        this.heapGuardRatio = heapGuardRatio;
+        this.oldGenPool = ManagementFactory.getMemoryPoolMXBeans().stream()
+                .filter(p -> p.getType() == MemoryType.HEAP)
+                .filter(p -> {
+                    String n = p.getName().toLowerCase();
+                    return n.contains("old") || n.contains("tenured");
+                })
+                .findFirst()
+                .orElse(null);
 
         Gauge.builder("tokengate_sse_active_connections", activeConnections, AtomicInteger::get)
                 .register(meterRegistry);
         this.completedCounter = Counter.builder("tokengate_sse_completed_total").register(meterRegistry);
         this.cancelledCounter = Counter.builder("tokengate_sse_cancelled_total").register(meterRegistry);
         this.failedCounter = Counter.builder("tokengate_sse_failed_total").register(meterRegistry);
+        this.rejectedCounter = Counter.builder("tokengate_sse_rejected_total").register(meterRegistry);
         this.ttftTimer = Timer.builder("tokengate_sse_ttft_seconds")
                 .publishPercentileHistogram()
                 .register(meterRegistry);
@@ -101,6 +124,21 @@ public class SseStreamingService {
 
     public SseStreamResult startStream(String rawApiKey, String requestId, ChatCompletionRequest request) {
         long startNanos = System.nanoTime();
+
+        // 0. Concurrency & JVM Heap Pressure Bulkhead (prevents OOM / GC thrashing under -Xmx256m spikes)
+        int currentActive = activeConnections.get();
+        if (currentActive >= maxConcurrentConnections) {
+            rejectedCounter.increment();
+            throw GatewayException.serviceUnavailable(
+                    "SSE concurrent connection limit reached (" + maxConcurrentConnections + ")", 5L);
+        }
+        if (currentActive >= 50 && heapGuardRatio > 0.0 && heapGuardRatio < 1.0) {
+            if (isOldGenUnderPressure()) {
+                rejectedCounter.increment();
+                throw GatewayException.serviceUnavailable(
+                        "SSE load shedding active due to JVM Old Gen heap pressure", 5L);
+            }
+        }
 
         ModelPricing pricing = ModelPricing.findByName(request.model())
                 .orElseThrow(() -> GatewayException.badRequest("Unsupported model: " + request.model()));
@@ -139,6 +177,7 @@ public class SseStreamingService {
         AtomicReference<InputStream> streamRef = new AtomicReference<>(handle.bodyStream());
         AtomicReference<Thread> workerThreadRef = new AtomicReference<>();
         AtomicReference<ScheduledFuture<?>> heartbeatRef = new AtomicReference<>();
+        ReentrantLock sendLock = new ReentrantLock();
 
         Runnable cleanupCommon = () -> {
             ScheduledFuture<?> hb = heartbeatRef.getAndSet(null);
@@ -220,17 +259,22 @@ public class SseStreamingService {
             }
         });
 
-        // 15s idle keep-alive heartbeat
+        // 15s idle keep-alive heartbeat (serialized with relayStream via ReentrantLock — zero VT pinning)
         ScheduledFuture<?> hbFuture = heartbeatScheduler.scheduleAtFixedRate(() -> {
             if (finished.get()) {
                 return;
             }
             if (System.nanoTime() - lastActivityNanos.get() >= HEARTBEAT_IDLE_NS) {
+                sendLock.lock();
                 try {
-                    emitter.send(SseEmitter.event().comment("keep-alive"));
-                    lastActivityNanos.set(System.nanoTime());
+                    if (!finished.get()) {
+                        emitter.send(SseEmitter.event().comment("keep-alive"));
+                        lastActivityNanos.set(System.nanoTime());
+                    }
                 } catch (Exception ex) {
                     onClientDisconnect.run();
+                } finally {
+                    sendLock.unlock();
                 }
             }
         }, 5, 5, TimeUnit.SECONDS);
@@ -255,7 +299,8 @@ public class SseStreamingService {
                         emittedTokens,
                         lastActivityNanos,
                         onClientDisconnect,
-                        cleanupCommon
+                        cleanupCommon,
+                        sendLock
                 );
             } finally {
                 MDC.remove(RequestIdMdcFilter.MDC_REQUEST_ID);
@@ -287,7 +332,8 @@ public class SseStreamingService {
             AtomicInteger emittedTokens,
             AtomicLong lastActivityNanos,
             Runnable onClientDisconnect,
-            Runnable cleanupCommon) {
+            Runnable cleanupCommon,
+            ReentrantLock sendLock) {
         boolean receivedDone = false;
         boolean recordedTtft = false;
         int finalPromptTokens = promptTokens;
@@ -308,11 +354,14 @@ public class SseStreamingService {
 
                 if ("[DONE]".equals(data)) {
                     receivedDone = true;
+                    sendLock.lock();
                     try {
                         emitter.send(SseEmitter.event().data("[DONE]"));
                     } catch (IOException | IllegalStateException clientEx) {
                         onClientDisconnect.run();
                         return;
+                    } finally {
+                        sendLock.unlock();
                     }
                     break;
                 }
@@ -345,6 +394,7 @@ public class SseStreamingService {
                 } catch (Exception ignored) {
                 }
 
+                sendLock.lock();
                 try {
                     emitter.send(SseEmitter.event().data(data));
                     if (hasDeltaContent) {
@@ -354,6 +404,8 @@ public class SseStreamingService {
                     // Client closed socket (Broken Pipe / Abort)
                     onClientDisconnect.run();
                     return;
+                } finally {
+                    sendLock.unlock();
                 }
             }
 
@@ -478,6 +530,18 @@ public class SseStreamingService {
             emitter.complete();
         } catch (Exception ignored) {
         }
+    }
+
+    private boolean isOldGenUnderPressure() {
+        long maxHeap = Runtime.getRuntime().maxMemory();
+        if (oldGenPool != null) {
+            MemoryUsage usage = oldGenPool.getUsage();
+            long poolMax = usage.getMax() > 0 ? usage.getMax() : maxHeap;
+            return poolMax > 0 && ((double) usage.getUsed() / (double) poolMax) >= heapGuardRatio;
+        }
+        Runtime rt = Runtime.getRuntime();
+        long usedHeap = rt.totalMemory() - rt.freeMemory();
+        return maxHeap > 0 && ((double) usedHeap / (double) maxHeap) >= heapGuardRatio;
     }
 
     public int getActiveConnections() {

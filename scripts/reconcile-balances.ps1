@@ -62,24 +62,39 @@ foreach ($line in $rows) {
     }
 }
 
-# Check Redis live balance parity for every hydrated tg:apikey:credit:* key
+# Check Redis live balance parity for every hydrated tg:apikey:credit:* key (batched via MGET)
 $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-$redisKeys = docker exec tokengate-redis redis-cli --scan --pattern "tg:apikey:credit:*" 2>$null
+$redisKeysRaw = docker exec tokengate-redis redis-cli --scan --pattern "tg:apikey:credit:*" 2>$null
 $ErrorActionPreference = $prev
+
+$validKeys = New-Object System.Collections.Generic.List[string]
+$validIds  = New-Object System.Collections.Generic.List[long]
+foreach ($rk in $redisKeysRaw) {
+    if ([string]::IsNullOrWhiteSpace($rk)) { continue }
+    $rkTrim = $rk.Trim()
+    if ($rkTrim -match '^tg:apikey:credit:(\d+)$') {
+        $validKeys.Add($rkTrim)
+        $validIds.Add([long]$Matches[1])
+    }
+}
 
 $redisChecked = 0
 $redisMismatchCount = 0
 $redisTotalAbsDrift = 0L
 
-foreach ($rk in $redisKeys) {
-    if ([string]::IsNullOrWhiteSpace($rk)) { continue }
-    if ($rk -match '^tg:apikey:credit:(\d+)$') {
-        $id = [long]$Matches[1]
-        $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-        $valStr = (docker exec tokengate-redis redis-cli GET $rk 2>$null).Trim()
-        $ErrorActionPreference = $prev
+$batchSize = 200
+for ($offset = 0; $offset -lt $validKeys.Count; $offset += $batchSize) {
+    $end = [math]::Min($offset + $batchSize - 1, $validKeys.Count - 1)
+    $chunkKeys = @($validKeys[$offset..$end])
+    $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    $vals = @(docker exec tokengate-redis redis-cli MGET @chunkKeys 2>$null)
+    $ErrorActionPreference = $prev
+    for ($j = 0; $j -lt $chunkKeys.Count -and $j -lt $vals.Count; $j++) {
+        $valStr = if ($null -ne $vals[$j]) { [string]$vals[$j] } else { "" }
+        $valStr = $valStr.Trim()
         if ($valStr -match '^-?\d+$') {
             $redisChecked++
+            $id = $validIds[$offset + $j]
             $redisBal = [long]$valStr
             $dbBal = $dbBalanceMap[$id]
             $diff = $redisBal - $dbBal

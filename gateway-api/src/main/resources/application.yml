@@ -1,9 +1,12 @@
 server:
   port: ${SERVER_PORT:8080}
+  shutdown: graceful
 
 spring:
   application:
     name: gateway-api
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/tokengate?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&rewriteBatchedStatements=true}
     username: ${DB_USERNAME:tokengate}
@@ -48,6 +51,9 @@ tokengate:
     backup-url: ${UPSTREAM_BACKUP_URL:http://localhost:8091}
   redis:
     rate-limit-fail-policy: ${REDIS_RATE_LIMIT_FAIL_POLICY:FAIL_CLOSED}
+  sse:
+    max-concurrent-connections: ${SSE_MAX_CONCURRENT_CONNECTIONS:1000}
+    heap-guard-ratio: ${SSE_HEAP_GUARD_RATIO:0.88}
 
 management:
   endpoints:

@@ -113,6 +113,19 @@ services:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana
 
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.11.0
+    container_name: tokengate-toxiproxy
+    cpus: 0.5
+    mem_limit: 128m
+    ports:
+      - "8474:8474"
+      - "18090:18090"
+      - "16379:16379"
+      - "13306:13306"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   mysql_data:
   prometheus_data:

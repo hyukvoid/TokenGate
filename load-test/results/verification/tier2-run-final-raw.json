@@ -1,0 +1,190 @@
+﻿{
+    "run":  "tier2-final",
+    "generated_at":  "2026-12-16T10:55:04.9950321+09:00",
+    "total":  30,
+    "passed":  30,
+    "failed":  0,
+    "skipped":  0,
+    "cases":  [
+                  {
+                      "tc_id":  "TC-071",
+                      "status":  "PASS",
+                      "evidence":  "CB=OPEN, fallback=backup in 94ms, parallel=200:backup,200:backup,200:backup,200:backup,200:backup,200:backup",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-072",
+                      "status":  "PASS",
+                      "evidence":  "SlowCall CB=OPEN, backup=79ms",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-073",
+                      "status":  "PASS",
+                      "evidence":  "1KB/s SSE ok=10/10, active_after=0",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-074",
+                      "status":  "PASS",
+                      "evidence":  "reset_peer JSON=200(backup), SSE=200(backup)",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-075",
+                      "status":  "PASS",
+                      "evidence":  "503=10/10, 500=0, recovered=200",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-076",
+                      "status":  "PASS",
+                      "evidence":  "503=5/5, 500=0, recovered=200",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-077",
+                      "status":  "PASS",
+                      "evidence":  "5 reset cycles -\u003e post-flap 200=10/10",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-078",
+                      "status":  "PASS",
+                      "evidence":  "MySQL +2000ms: gateway ok=40/40 P95=136ms (\u003c150ms), Lag drained in 4.44s",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-079",
+                      "status":  "PASS",
+                      "evidence":  "10s MySQL blackhole: gateway 200=109, DB delta=109 (0 lost), drain=4.41s",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-080",
+                      "status":  "PASS",
+                      "evidence":  "10B packet slicer SSE parsed 100% cleanly (len=1874, 8 tokens + [DONE])",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-081",
+                      "status":  "PASS",
+                      "evidence":  "Graceful exit=2.19s, 200=402, 500=0, DB=403 (incl 1 warm), reconcile=0 drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-082",
+                      "status":  "PASS",
+                      "evidence":  "active_sse_at_shutdown=58, drained in 14.12s, usage_logs=63, reconcile=0 drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-083",
+                      "status":  "PASS",
+                      "evidence":  "Worker graceful exit=24.49s, HTTP 200=1697, DB=1697 (0 dup/loss), reconcile=0 drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-084",
+                      "status":  "PASS",
+                      "evidence":  "SIGKILL at 200 RPS + 5s restart: HTTP 200=2721, DB=2722 (incl 1 warm, 0 dup/loss), reconcile=0 drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-085",
+                      "status":  "PASS",
+                      "evidence":  "2-\u003e1 worker rebalance: HTTP 200=1762, DB=1762 (0 dup/loss), Lag 0 in 62.67s, reconcile=0 drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-086",
+                      "status":  "PASS",
+                      "evidence":  "rows=200000, Online ADD INDEX took 1131ms under 100 RPS: HTTP 200=2491, err=0%, DB=202491, DROP INDEX ok",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-087",
+                      "status":  "PASS",
+                      "evidence":  "Phase 2(150) -\u003e Phase 3(150) live cutover: 1,002 accounts 0 micros drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-088",
+                      "status":  "PASS",
+                      "evidence":  "Phase 3 -\u003e Phase 2 live rollback(100): total usage_logs=400, 1,002 accounts 0 micros drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-089",
+                      "status":  "PASS",
+                      "evidence":  "2 instances (:8080+:8082) x 50 concurrent: 200=10, 402=40, redisBal=0, dbBal=0 (0 overdraft)",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-090",
+                      "status":  "PASS",
+                      "evidence":  "E2E X-Request-Id match: HTTP=10/10, MDC=10/10, Kafka=10/10, MySQL=10/10",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-091",
+                      "status":  "PASS",
+                      "evidence":  "Soak(600s): total=173724 (JSON=118509, SSE=55156), err=0.034%, peakHeap=414.68MB, finalHeap=327.45MB, gcMaxP99=47ms, active_sse=0",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-092",
+                      "status":  "PASS",
+                      "evidence":  "-Xmx256m 1500 SSE spike: alive=True, OOM=0, bulkhead shed 503=9826 (rejected=9826), completed 200=2476, recovery=10/10 200 OK, active_sse=0",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-093",
+                      "status":  "PASS",
+                      "evidence":  "Primary 503 + Kafka down 15s: HTTP 200=2796/2796 (100%), Redis fallback=1239-\u003e0 (13.4s), DB=2796 (0 lost), reconcile=0 drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-094",
+                      "status":  "PASS",
+                      "evidence":  "1000 SSE (500 abort) + worker SIGKILL: COMPLETED=275, CANCELLED=233, active_sse=0, 1,002 accounts reconcile=0 micros drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-095",
+                      "status":  "PASS",
+                      "evidence":  "Kafka+Redis dual outage 12s: Fail-Closed 503=915, unhandled 500=0, post-restart recovery=10/10 200 OK",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-096",
+                      "status":  "PASS",
+                      "evidence":  "NDJSON 50 events replayed x2: 1st=50, 2nd=50 (0 dup), api_key_id=1 deducted exact 50,000 micros",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-097",
+                      "status":  "PASS",
+                      "evidence":  "DLQ poison PENDING=1 -\u003e replayed(api_key_id=1) -\u003e usage_logs=1, failed_events REPLAYED+resolved_at=1",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-098",
+                      "status":  "PASS",
+                      "evidence":  "Redis FLUSHDB DR: pre=100 + post=200/200 -\u003e usage_logs=300, auto re-hydrated 1,002 accounts 0 micros drift",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-099",
+                      "status":  "PASS",
+                      "evidence":  "Prometheus targets UP=[billing-worker,gateway-api,mock-llm,prometheus], all 7 metric families verified present",
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-100",
+                      "status":  "PASS",
+                      "evidence":  "total_accounts_checked=1002, mysql_ledger_mismatches=0, redis_hydrated_keys_checked=42, redis_mysql_mismatches=0 (0 micros drift)",
+                      "failure_message":  ""
+                  }
+              ]
+}

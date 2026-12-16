@@ -1,0 +1,569 @@
+﻿{
+    "generated_at":  "2026-12-15T17:31:45.3395360+09:00",
+    "total":  70,
+    "passed":  66,
+    "failed":  4,
+    "skipped":  0,
+    "cases":  [
+                  {
+                      "tc_id":  "TC-001",
+                      "method":  "tc001_missingAuthorizationHeaderReturns401WithRequestId()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.04,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-002",
+                      "method":  "tc002_invalidAuthSchemesAndBlankBearerReturn401()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.066,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-003",
+                      "method":  "tc003_suspendedAndRevokedApiKeysAreRejectedWith401()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.116,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-004",
+                      "method":  "tc004_randomNonExistentKeyFloodAndNegativeCaching()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  31.496,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-005",
+                      "method":  "tc005_sqlAndRedisRespInjectionAttemptsAreSafelyBlocked()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "FAIL",
+                      "time_sec":  0.103,
+                      "failure_message":  "java.lang.IllegalArgumentException: invalid header value: \"Bearer tg_bad\r\nFLUSHALL\r\n\""
+                  },
+                  {
+                      "tc_id":  "TC-006",
+                      "method":  "tc006_requestIdAndIdempotencyKeyLengthBoundaries()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.127,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-007",
+                      "method":  "tc007_maxTokensBoundaryValues()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  1.325,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-008",
+                      "method":  "tc008_malformedPayloadUnsupportedModelAndWrongContentTypeReturn4xxWithoutStackTrace()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "FAIL",
+                      "time_sec":  0.111,
+                      "failure_message":  "org.springframework.web.client.HttpServerErrorException$InternalServerError: 500 Internal Server Error: \"{\"error\":{\"code\":\"INTERNAL_ERROR\",\"type\":\"server_error\",\"message\":\"Internal server error\",\"request_id\":\"01a278d1-a09a-7cba-846b-b74ac45c9e50\"}}\""
+                  },
+                  {
+                      "tc_id":  "TC-009",
+                      "method":  "tc009_hugeOneMegabytePromptIsSafelyRejectedWithoutOom()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.203,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-010",
+                      "method":  "tc010_usageSummaryBoundariesAndTenantIsolation()",
+                      "class":  "com.tokengate.gateway.verification.AuthSecurityBoundaryVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.47,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-011",
+                      "method":  "tc011_exactRpmBoundaryReturns429WithRetryAfter()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.282,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-012",
+                      "method":  "tc012_exactTpmBoundaryBlocksReservationOverflow()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.14,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-013",
+                      "method":  "tc013_tpmPostSettlementRefundsUnusedTokensImmediately()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.183,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-014",
+                      "method":  "tc014_rpmAndTpmWindowKeysHavePositiveBoundedTtl()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.129,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-015",
+                      "method":  "tc015_100ConcurrentThreadsRpmContentionNeverExceedsLimit()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.555,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-016",
+                      "method":  "tc016_100ConcurrentThreadsTpmContentionNeverExceedsLimit()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.496,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-017",
+                      "method":  "tc017_cacheStampedeGuardSuppressesDbQueriesUnder50ConcurrentMisses()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.189,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-018",
+                      "method":  "tc018_dbFallbackBulkhead20RejectsExcessWith503UnderRedisOutage()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  1.999,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-019",
+                      "method":  "tc019_redisScriptFlushNoscriptRecoversAutomatically()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.21,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-020",
+                      "method":  "tc020_promptCacheHitStillEnforcesRpmLimitAgainstDos()",
+                      "class":  "com.tokengate.gateway.verification.QuotaConcurrencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.342,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-021",
+                      "method":  "tc021_creditShortByExactOneMicroReturns402WithoutDeduction()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.121,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-022",
+                      "method":  "tc022_creditEqualToReservedCostSucceedsAndRefundsExactDelta()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.202,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-023",
+                      "method":  "tc023_tinyTokenIntegerCeilingDivisionHasZeroRoundingLoss()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.023,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-024",
+                      "method":  "tc024_50ThreadsConcurrentBalanceExhaustionHasZeroOverdraft()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.337,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-025",
+                      "method":  "tc025_fiveDuplicateSettlementCallsRefundOnlyOnce()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.115,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-026",
+                      "method":  "tc026_upstream502_503_504FailureRefunds100PercentCreditAndTpm()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.137,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-027",
+                      "method":  "tc027_idempotencyKeySequential3RetriesExecuteOnceAndReplayTwice()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.226,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-028",
+                      "method":  "tc028_idempotencyKey20ConcurrentThreadsAllowOneAndConflict19()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.347,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-029",
+                      "method":  "tc029_idempotencyKeyIsIsolatedAcrossTenants()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.179,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-030",
+                      "method":  "tc030_idempotencyKeyReleasesLockOnFailureSoSubsequentRetrySucceeds()",
+                      "class":  "com.tokengate.gateway.verification.BillingIdempotencyVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.16,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-031",
+                      "method":  "tc031_promptCacheExact16384BytesIsCachedAndHit()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.163,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-032",
+                      "method":  "tc032_promptCache16385BytesSkipsCachingAndMissesAgain()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.15,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-033",
+                      "method":  "tc033_nonEligibleTemperatureAndStreamBypassPromptCache()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.316,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-034",
+                      "method":  "tc034_promptCacheKeyDifferentiatesModelMaxTokensAndMessageChanges()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.233,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-035",
+                      "method":  "tc035_dedicated16MbVolatileLruRedisEvictsPromptCacheWhilePreservingCreditAndFallbackKeys()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  6.219,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-036",
+                      "method":  "tc036_creditKeyMiss30ConcurrentHydrationNeverCorruptsBalance()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.238,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-037",
+                      "method":  "tc037_redisOutageFailClosedReturns503WithRetryAfter()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.033,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-038",
+                      "method":  "tc038_redisOutageFailOpenBypassesQuotaAndAllowsRequest()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.022,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-039",
+                      "method":  "tc039_redisOutagePromptCacheAndIdempotencyFailOpenGracefully()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.047,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-040",
+                      "method":  "tc040_redisOutageAuthFallsBackToMysqlAndRejectsUnknownKeyWith401()",
+                      "class":  "com.tokengate.gateway.verification.RedisCacheEvictionVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.044,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-041",
+                      "method":  "tc041_sameApiKeyIdRoutesAll100EventsToSinglePartitionInOrder()",
+                      "class":  "com.tokengate.gateway.verification.KafkaFallbackVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.803,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-042",
+                      "method":  "tc042_fiveDuplicateRedeliveriesInsertOnceAndDeductCreditOnce()",
+                      "class":  "com.tokengate.billing.verification.WorkerIdempotencyDlqVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  2.313,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-043",
+                      "method":  "tc043_mixedBatch99ValidAnd1BadFkIsolatesBadRecordToDlq()",
+                      "class":  "com.tokengate.billing.verification.WorkerIdempotencyDlqVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  2.353,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-044",
+                      "method":  "tc044_poisonPillMalformedJsonAndMissingRequestIdRouteImmediatelyToDlqWithoutStall()",
+                      "class":  "com.tokengate.billing.verification.WorkerIdempotencyDlqVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  3.873,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-045",
+                      "method":  "tc045_transientDbErrorRetriesWithExponentialBackoffAndRoutesToDlqWhenExhausted()",
+                      "class":  "com.tokengate.billing.verification.WorkerIdempotencyDlqVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  18.563,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-046",
+                      "method":  "tc046_concurrent3000CrossKeyEventsHaveZeroDeadlocks()",
+                      "class":  "com.tokengate.billing.verification.WorkerIdempotencyDlqVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  1.567,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-047",
+                      "method":  "tc047_kafkaFailureRoutesToTier2RedisFallbackAndDrainsZeroLoss()",
+                      "class":  "com.tokengate.gateway.verification.KafkaFallbackVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  3.104,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-048",
+                      "method":  "tc048_redisFallbackListEnforces100kCapAndTracksMetrics()",
+                      "class":  "com.tokengate.gateway.verification.KafkaFallbackVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  1.45,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-049",
+                      "method":  "tc049_kafkaAndRedisBothDownRouteToTier3LocalNdjsonFile(Path)",
+                      "class":  "com.tokengate.gateway.verification.KafkaFallbackVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.165,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-050",
+                      "method":  "tc050_jpaSaveAllAndJdbcBulkProduceIdenticalLedgerStateWithDuplicates()",
+                      "class":  "com.tokengate.billing.verification.WorkerIdempotencyDlqVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  4.935,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-051",
+                      "method":  "tc051_sseNormalCompletionHeadersAndExactSettlement()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.937,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-052",
+                      "method":  "tc052_sseEmitsKeepAliveHeartbeatAfter15SecondsIdle()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "FAIL",
+                      "time_sec":  15.248,
+                      "failure_message":  "java.lang.AssertionError: \r\nExpecting actual:\r\n  \"data: {\"id\":\"chatcmpl-backup\",\"object\":\"chat.completion.chunk\",\"created\":1765770000,\"model\":\"gpt-4o-mini-mock\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"t0 \"}}]}\n\ndata: {\"id\":\"chatcmpl-backup\",\"object\":\"chat.completion.chunk\",\"created\":1765770000,\"model\":\"gpt-4o-mini-mock\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"t1 \"}}]}\n\ndata: {\"id\":\"chatcmpl-ba"
+                  },
+                  {
+                      "tc_id":  "TC-053",
+                      "method":  "tc053_clientAbortAfterFirstTokenCancelsUpstreamAndBillsPartial()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.963,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-054",
+                      "method":  "tc054_midStreamAbortProducesExactlyOneEventAndNoDuplicateSettlement()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  4.622,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-055",
+                      "method":  "tc055_upstreamDropAfter5TokensEmitsErrorAndRefunds100Percent()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.777,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-056",
+                      "method":  "tc056_upstreamCleanEofWithoutDoneMarkerRefunds100Percent()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.334,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-057",
+                      "method":  "tc057_sseHandshake503WithEventStreamAcceptReturnsJson503AndFullRefund()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.142,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-058",
+                      "method":  "tc058_sseEmitterTimeoutTriggersCleanCancellationAndResourceReclamation()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.99,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-059",
+                      "method":  "tc059_200ConcurrentSseWith100RandomAbortsReconcilesWithZeroDrift()",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  1.983,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-060",
+                      "method":  "tc060_jfrRecordsZeroVirtualThreadPinnedEventsInSseRelayPath(Path)",
+                      "class":  "com.tokengate.gateway.verification.SseLifecycleVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  1.332,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-061",
+                      "method":  "tc061_primary503StormOpensCircuitBreakerAndFallsBackToBackup()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.331,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-062",
+                      "method":  "tc062_primary429StormOpensCircuitBreakerAndFallsBackToBackup()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.399,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-063",
+                      "method":  "tc063_clientErrors400_401_402DoNotTripCircuitBreaker()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.368,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-064",
+                      "method":  "tc064_pureSlowCallGrayFailure3500ms200OkOpensCircuitBreakerAndFallsBackToFastBackup()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  21.31,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-065",
+                      "method":  "tc065_openStateBlocksAllCallsToPrimary()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "FAIL",
+                      "time_sec":  0.904,
+                      "failure_message":  "org.opentest4j.AssertionFailedError: \r\nexpected: 6\r\n but was: 8"
+                  },
+                  {
+                      "tc_id":  "TC-066",
+                      "method":  "tc066_halfOpenProbesSucceedAndTransitionToClosed()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  2.754,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-067",
+                      "method":  "tc067_halfOpenProbesFailAgainAndImmediatelyReopenCircuitBreaker()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  2.738,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-068",
+                      "method":  "tc068_dualPrimaryAndBackupOutageReturns503AndRefunds100Percent()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.154,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-069",
+                      "method":  "tc069_sseHandshakeFailureFallsBackToBackupSseStream()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.13,
+                      "failure_message":  ""
+                  },
+                  {
+                      "tc_id":  "TC-070",
+                      "method":  "tc070_repeatedSseMidStreamDropsRecordIntoCircuitBreakerAndOpenWithoutBackupRestream()",
+                      "class":  "com.tokengate.gateway.verification.CircuitBreakerGrayFailureVerificationTest",
+                      "status":  "PASS",
+                      "time_sec":  0.946,
+                      "failure_message":  ""
+                  }
+              ]
+}
