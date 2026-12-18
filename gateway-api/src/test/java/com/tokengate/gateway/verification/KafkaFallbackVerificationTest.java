@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tokengate.gateway.phase3.KafkaUsageEventPublisher;
 import com.tokengate.gateway.phase3.UsageEventPayload;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.core.KafkaTemplate;
 
@@ -30,6 +33,9 @@ class KafkaFallbackVerificationTest extends AbstractPhase5VerificationTest {
 
     @Autowired
     private KafkaUsageEventPublisher publisher;
+
+    @Autowired
+    private KafkaTemplate<String, String> kafkaTemplate;
 
     @Test
     void tc041_sameApiKeyIdRoutesAll100EventsToSinglePartitionInOrder() {
@@ -59,28 +65,55 @@ class KafkaFallbackVerificationTest extends AbstractPhase5VerificationTest {
         Mockito.when(brokenKafka.send(Mockito.anyString(), Mockito.anyString(), Mockito.anyString()))
                 .thenReturn(CompletableFuture.failedFuture(new KafkaException("Simulated broker down")));
 
+        String tag = "tc047-" + System.nanoTime() + "-";
+
+        // Use a real Redis list with a test-specific key namespace. The application scheduler
+        // drains the default list every 2s and must not consume this test's events concurrently.
+        StringRedisTemplate isolatedRedis = new StringRedisTemplate(redisTemplate.getConnectionFactory());
+        isolatedRedis.setKeySerializer(new RedisSerializer<String>() {
+            @Override
+            public byte[] serialize(String key) {
+                return key == null ? null : (tag + key).getBytes(StandardCharsets.UTF_8);
+            }
+
+            @Override
+            public String deserialize(byte[] bytes) {
+                return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8).substring(tag.length());
+            }
+        });
+
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         KafkaUsageEventPublisher failingPub = new KafkaUsageEventPublisher(
-                brokenKafka, redisTemplate, objectMapper, registry, "./logs/tc047-unused.ndjson");
+                brokenKafka, isolatedRedis, objectMapper, registry, "./logs/tc047-unused.ndjson");
+        KafkaUsageEventPublisher recoveringPub = new KafkaUsageEventPublisher(
+                kafkaTemplate, isolatedRedis, objectMapper, registry, "./logs/tc047-unused.ndjson");
 
-        String tag = "tc047-" + System.nanoTime() + "-";
-        for (int i = 0; i < 15; i++) {
-            failingPub.publish(UsageEventPayload.v1(
-                    tag + i, 55L, "gpt-4o-mini-mock", "COMPLETED",
-                    10, 10, 20, 10L, 12, false, "primary", Instant.now()));
+        try {
+            for (int i = 0; i < 15; i++) {
+                failingPub.publish(UsageEventPayload.v1(
+                        tag + i, 55L, "gpt-4o-mini-mock", "COMPLETED",
+                        10, 10, 20, 10L, 12, false, "primary", Instant.now()));
+            }
+
+            assertThat(isolatedRedis.opsForList().size(KafkaUsageEventPublisher.REDIS_FALLBACK_KEY)).isEqualTo(15L);
+            assertThat(registry.counter("tokengate_kafka_fallback_pushed_total").count()).isEqualTo(15.0);
+
+            // Drain the isolated fallback list into real Kafka without a competing scheduled drain.
+            int drained = recoveringPub.drainRedisFallbackOnce();
+            assertThat(drained).isEqualTo(15);
+            assertThat(isolatedRedis.opsForList().size(KafkaUsageEventPublisher.REDIS_FALLBACK_KEY)).isEqualTo(0L);
+
+            List<ConsumerRecord<String, String>> recovered = pollKafkaRecordsMatching(tag, 15, 10_000L);
+            assertThat(recovered).hasSize(15);
+            assertThat(recovered)
+                    .extracting(rec -> objectMapper.readTree(rec.value()).get("request_id").asString())
+                    .containsExactlyInAnyOrderElementsOf(IntStream.range(0, 15).mapToObj(i -> tag + i).toList());
+        } finally {
+            failingPub.shutdown();
+            recoveringPub.shutdown();
+            isolatedRedis.delete(KafkaUsageEventPublisher.REDIS_FALLBACK_KEY);
+            registry.close();
         }
-        failingPub.shutdown();
-
-        assertThat(redisTemplate.opsForList().size(KafkaUsageEventPublisher.REDIS_FALLBACK_KEY)).isEqualTo(15L);
-        assertThat(registry.counter("tokengate_kafka_fallback_pushed_total").count()).isEqualTo(15.0);
-
-        // Drain using healthy Spring-managed publisher into real Kafka
-        int drained = publisher.drainRedisFallbackOnce();
-        assertThat(drained).isEqualTo(15);
-        assertThat(redisTemplate.opsForList().size(KafkaUsageEventPublisher.REDIS_FALLBACK_KEY)).isEqualTo(0L);
-
-        List<ConsumerRecord<String, String>> recovered = pollKafkaRecordsMatching(tag, 15, 10_000L);
-        assertThat(recovered).hasSize(15);
     }
 
     @Test
