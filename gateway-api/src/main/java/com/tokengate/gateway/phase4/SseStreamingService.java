@@ -259,7 +259,8 @@ public class SseStreamingService {
             }
         });
 
-        // 15s idle keep-alive heartbeat (serialized with relayStream via ReentrantLock — zero VT pinning)
+        // Check idle time every second: a 5s poll can miss a 15s idle deadline until nearly 20s.
+        // Serialize with relayStream via ReentrantLock and re-check activity after taking the lock.
         ScheduledFuture<?> hbFuture = heartbeatScheduler.scheduleAtFixedRate(() -> {
             if (finished.get()) {
                 return;
@@ -267,7 +268,7 @@ public class SseStreamingService {
             if (System.nanoTime() - lastActivityNanos.get() >= HEARTBEAT_IDLE_NS) {
                 sendLock.lock();
                 try {
-                    if (!finished.get()) {
+                    if (!finished.get() && System.nanoTime() - lastActivityNanos.get() >= HEARTBEAT_IDLE_NS) {
                         emitter.send(SseEmitter.event().comment("keep-alive"));
                         lastActivityNanos.set(System.nanoTime());
                     }
@@ -277,7 +278,7 @@ public class SseStreamingService {
                     sendLock.unlock();
                 }
             }
-        }, 5, 5, TimeUnit.SECONDS);
+        }, 1, 1, TimeUnit.SECONDS);
         heartbeatRef.set(hbFuture);
 
         sseRelayExecutor.execute(() -> {
@@ -350,13 +351,13 @@ public class SseStreamingService {
                     continue;
                 }
                 String data = line.substring(5).trim();
-                lastActivityNanos.set(System.nanoTime());
 
                 if ("[DONE]".equals(data)) {
                     receivedDone = true;
                     sendLock.lock();
                     try {
                         emitter.send(SseEmitter.event().data("[DONE]"));
+                        lastActivityNanos.set(System.nanoTime());
                     } catch (IOException | IllegalStateException clientEx) {
                         onClientDisconnect.run();
                         return;
@@ -397,6 +398,7 @@ public class SseStreamingService {
                 sendLock.lock();
                 try {
                     emitter.send(SseEmitter.event().data(data));
+                    lastActivityNanos.set(System.nanoTime());
                     if (hasDeltaContent) {
                         emittedTokens.incrementAndGet();
                     }
